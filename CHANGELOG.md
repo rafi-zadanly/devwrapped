@@ -1,40 +1,44 @@
 # Changelog
 
-## Unreleased
+Notable changes to devwrapped. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
 
-- Four new slides: month by month (with your comeback after the longest break),
-  big moments (biggest addition, biggest deletion, the file you edited most),
-  shipped (new projects, release tags, commit types) and fun facts (rapid fire,
-  time zones, holidays, reverts, WIP).
-- Year-over-year change on the commits slide and the summary.
-- Redesigned summary with the archetype as the headline, plus a wide 1200×630
-  version (`summary-wide.png`) for X and link previews.
-- `--gif` writes `story.gif`, an animated story of the chosen slides.
-- `--handle @you` puts your handle in the footer of every card.
-- Two new archetypes: The Founder and The Release Captain.
-- Poster is the default theme. Neon drops its gradient glows: the background
-  is now your year, one dot per day. Each theme has its own labels, callouts,
-  tags and archetype emblem.
-- The poster archetype slide no longer runs into the footer ticker.
-- Plain `devwrapped` in a terminal is now a guided interview that ends with
-  the cards. Piped output and `--json` still only print.
-- `--mask-names` shows repos as `z•••o` and people as initials instead of
-  hiding them.
-- One-line installers (`install.sh`, `install.ps1`) that fetch the latest
-  GitHub release and check its checksum. Linux builds are now static (musl),
-  and release archives no longer carry the version in their name.
+## [Unreleased]
 
-## 0.1.0
+The first release.
 
-First release.
+### Added
 
-- Scan every git repo below a folder with `gix`, in parallel, read-only.
-- Nine slides: year in commits, favorite word, heatmap, time habits,
-  deleted vs written, repos, language journey, collaborators, archetype.
-- Combined 1080×1350 summary image.
-- Four themes: neon, paper, terminal, poster. PNG and outline SVG output.
-- Terminal preview with a heatmap and hour sparkline; `--json` output.
-- Privacy: slide-by-slide consent, automatic secret scanner, `--redact`, blocklists.
-- `.mailmap` support, duplicate-clone deduplication, commit time zones,
-  warnings for shallow clones and unmatched emails.
-- `devwrapped demo` with a made-up year.
+- **Scan.** Finds every git repo below a folder and reads it with `gix`, in
+  parallel and read-only. No `git` binary, no network. Applies `.mailmap`,
+  reads `user.email` from each repo, deduplicates clones and keeps each
+  commit's own time zone.
+- **Thirteen slides:** year in commits (with the change since last year), month
+  by month, favorite word, heatmap, time habits, big moments, deleted vs
+  written, shipped, repos, language journey, collaborators, fun facts and
+  archetype. Slides without enough data are skipped.
+- **Thirteen archetypes**, each earned by a documented rule in
+  [docs/METRICS.md](docs/METRICS.md).
+- **Summary cards:** a 1080×1350 portrait and a 1200×630 wide card for X and
+  link previews.
+- **Four themes,** each with its own labels, callouts, tags and archetype
+  emblem: `poster` (default), `paper`, `neon` (your year as a field of dots)
+  and `terminal`.
+- **Output:** PNG, or SVG with text as outlines. `--gif` adds `story.gif`, and
+  `--handle @you` puts your handle in every footer.
+- **Guided run.** Plain `devwrapped` in a terminal asks for the folder, year
+  and emails, shows a preview and walks you to the cards. Flags skip their
+  question; piped output and `--json` only print.
+- **Privacy:** a terminal preview first, slide-by-slide consent, an automatic
+  scanner for secrets, ticket ids and links, `--mask-names` (repos as
+  `z•••o`, people as initials), `--redact` and blocklists.
+- **Warnings** for shallow clones and for commits under your name with an
+  email devwrapped does not know.
+- `devwrapped demo` with a made-up year, plus `themes` and `archetypes`
+  listings.
+- **Install:** prebuilt, static binaries for macOS, Linux and Windows on GitHub
+  Releases, one-line installers that check SHA-256 checksums, and
+  `cargo install --git`.
+
+[Unreleased]: https://github.com/rafi-zadanly/devwrapped/commits/main

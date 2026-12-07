@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Configure git for test fixtures
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
+          git config --global init.defaultBranch main
+      - run: cargo test --workspace
+
+  # Goal: 10 real repos in under 3 seconds.
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - name: Scan 10 real repos
+        run: |
+          mkdir -p /tmp/bench && cd /tmp/bench
+          for repo in BurntSushi/ripgrep sharkdp/bat sharkdp/fd casey/just ajeetdsouza/zoxide \
+                      dandavison/delta starship/starship eza-community/eza bootandy/dust Wilfred/difftastic; do
+            git clone -q "https://github.com/$repo" "$(basename "$repo")" &
+          done
+          wait
+          # Act as each repo's most frequent author of the year, so line counting runs too.
+          emails=$(for d in */; do git -C "$d" log --since=2025-01-01 --until=2026-01-01 --no-merges --format=%ae \
+                     | sort | uniq -c | sort -rn | head -1 | awk '{print "--email " $2}'; done)
+          cd "$GITHUB_WORKSPACE"
+          start=$(date +%s.%N)
+          ./target/release/devwrapped --root /tmp/bench --year 2025 $emails --json > /dev/null
+          elapsed=$(echo "$(date +%s.%N) - $start" | bc)
+          echo "Scanned 10 repos in ${elapsed}s"
+          echo "### Scan time: ${elapsed}s for 10 repos (target: under 3s)" >> "$GITHUB_STEP_SUMMARY"

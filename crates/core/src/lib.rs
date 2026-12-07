@@ -5,7 +5,11 @@
 //! [`privacy`] → a renderer.
 
 pub mod date;
+pub mod discover;
 pub mod lang;
+pub mod model;
+pub mod scan;
 pub mod text;
 
 pub use date::Date;
+pub use model::Wrapped;

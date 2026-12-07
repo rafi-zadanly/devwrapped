@@ -79,8 +79,8 @@ pub struct ExportArgs {
     /// Output folder. Defaults to ./devwrapped-<year>.
     #[arg(long, short, value_name = "DIR")]
     out: Option<PathBuf>,
-    /// Card theme(s), comma separated: neon, paper, terminal, poster, or all.
-    #[arg(long, short, default_value = "neon", value_delimiter = ',')]
+    /// Card theme(s), comma separated: poster, paper, neon, terminal, or all.
+    #[arg(long, short, default_value = "poster", value_delimiter = ',')]
     theme: Vec<String>,
     /// Image format.
     #[arg(long, short, value_enum, default_value_t = Format::Png)]
@@ -216,5 +216,14 @@ mod tests {
     #[test]
     fn cli_definition_is_valid() {
         super::Cli::command().debug_assert();
+    }
+
+    /// The interview pre-selects the first theme; `export` must default to the same one.
+    #[test]
+    fn default_theme_is_the_first_theme() {
+        use clap::Parser;
+        let cli = super::Cli::parse_from(["devwrapped", "export"]);
+        let Some(super::Command::Export(args)) = cli.command else { panic!("expected export") };
+        assert_eq!(args.theme, [devwrapped_render::Theme::all()[0].id]);
     }
 }

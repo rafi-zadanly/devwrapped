@@ -122,14 +122,15 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
 }
 
 /// Typed paths do not go through a shell, so expand `~` here.
+/// `home_dir` reads `HOME`, or the user profile on Windows.
 fn expand_home(path: &str) -> PathBuf {
     let path = path.trim();
     let rest = match path.strip_prefix('~') {
-        Some(rest) if rest.is_empty() || rest.starts_with('/') => rest.trim_start_matches('/'),
+        Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => rest.trim_start_matches(['/', '\\']),
         _ => return PathBuf::from(path),
     };
-    match std::env::var_os("HOME") {
-        Some(home) => PathBuf::from(home).join(rest),
+    match std::env::home_dir() {
+        Some(home) => home.join(rest),
         None => PathBuf::from(path),
     }
 }
@@ -144,9 +145,10 @@ mod tests {
 
     #[test]
     fn home_is_expanded_only_at_the_start() {
-        let home = PathBuf::from(std::env::var_os("HOME").expect("HOME is set in tests"));
+        let home = std::env::home_dir().expect("tests run with a home folder");
         assert_eq!(expand_home("~"), home);
         assert_eq!(expand_home(" ~/code "), home.join("code"));
+        assert_eq!(expand_home("~\\code"), home.join("code"));
         assert_eq!(expand_home("~bob/code"), PathBuf::from("~bob/code"));
         assert_eq!(expand_home("./a~b"), PathBuf::from("./a~b"));
     }

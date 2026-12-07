@@ -1,5 +1,9 @@
 # devwrapped
 
+[![CI](https://github.com/rafi-zadanly/devwrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/rafi-zadanly/devwrapped/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/rafi-zadanly/devwrapped)](https://github.com/rafi-zadanly/devwrapped/releases/latest)
+[![License: MIT or Apache-2.0](https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue)](#license)
+
 **Your year in git, as story cards you actually want to share.**
 
 One command reads the git history on your machine and turns your year into
@@ -241,7 +245,9 @@ line counts take about 3 seconds.
 ## Contributing
 
 Ideas for slides, themes and archetype thresholds are welcome. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md). Found a card that shows something it
+should not? See [SECURITY.md](SECURITY.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

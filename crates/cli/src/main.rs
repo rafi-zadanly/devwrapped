@@ -1,0 +1,220 @@
+//! `devwrapped`: your year in git, as shareable story cards.
+
+mod export;
+mod interview;
+mod preview;
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use anyhow::{Context, Result, bail};
+use clap::parser::ValueSource;
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
+use devwrapped_core::model::Wrapped;
+use devwrapped_core::{Date, demo, discover, metrics, scan};
+
+#[derive(Parser)]
+#[command(
+    name = "devwrapped",
+    version,
+    about = "Your year in git, as shareable story cards. 100% local.",
+    long_about = "Reads the git history of repos on this machine and turns your year into \
+                  vertical story slides. Nothing leaves your computer: no network, no account, \
+                  no telemetry. Run without a subcommand to preview in the terminal; in an \
+                  interactive terminal it then asks a few questions and makes the cards.",
+    after_help = "Examples:\n  devwrapped                         answer a few questions, get your cards\n  devwrapped --root ~/code --year 2026\n  devwrapped export --theme poster   write PNG cards\n  devwrapped export --redact         hide repo names, messages and dates\n  devwrapped export --mask-names     show repos as z•••o, people as initials\n  devwrapped demo                    try it with made-up data"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Option<Command>,
+    #[command(flatten)]
+    scan: ScanArgs,
+    /// Print the computed numbers as JSON instead of the preview.
+    #[arg(long, global = true)]
+    json: bool,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Write the slides as images.
+    Export(ExportArgs),
+    /// Preview or export cards for a made-up developer. Good for trying themes.
+    Demo {
+        #[command(flatten)]
+        export: ExportArgs,
+        /// Only preview in the terminal, write no files.
+        #[arg(long)]
+        preview: bool,
+    },
+    /// List the card themes.
+    Themes,
+    /// List the archetypes and the rule behind each one.
+    Archetypes,
+}
+
+#[derive(Args, Clone)]
+struct ScanArgs {
+    /// Folder to search for git repos.
+    #[arg(long, short, global = true, default_value = ".", value_name = "DIR")]
+    root: PathBuf,
+    /// Year to wrap. Defaults to this year (last year during January).
+    #[arg(long, global = true)]
+    year: Option<i32>,
+    /// Another email you commit with. Repeat for more.
+    #[arg(long = "email", short = 'e', global = true, value_name = "EMAIL")]
+    emails: Vec<String>,
+    /// How many folders deep to look for repos.
+    #[arg(long, global = true, default_value_t = 4)]
+    depth: usize,
+    /// Folder names to skip, in addition to node_modules, target, vendor, ….
+    #[arg(long, global = true, value_name = "NAME")]
+    skip: Vec<String>,
+    /// Skip line counting for a faster scan (no churn or language slides).
+    #[arg(long, global = true)]
+    fast: bool,
+}
+
+#[derive(Args, Clone)]
+pub struct ExportArgs {
+    /// Output folder. Defaults to ./devwrapped-<year>.
+    #[arg(long, short, value_name = "DIR")]
+    out: Option<PathBuf>,
+    /// Card theme(s), comma separated: neon, paper, terminal, poster, or all.
+    #[arg(long, short, default_value = "neon", value_delimiter = ',')]
+    theme: Vec<String>,
+    /// Image format.
+    #[arg(long, short, value_enum, default_value_t = Format::Png)]
+    format: Format,
+    /// Slides to export, comma separated (see `devwrapped` output for ids).
+    #[arg(long, value_delimiter = ',', value_name = "IDS")]
+    slides: Vec<String>,
+    /// Do not write the summary images (1080×1350 and 1200×630).
+    #[arg(long)]
+    no_summary: bool,
+    /// Also write story.gif, an animated story of the chosen slides.
+    #[arg(long)]
+    gif: bool,
+    /// Your handle, such as @ada, shown in the footer of every card.
+    #[arg(long, value_name = "HANDLE")]
+    handle: Option<String>,
+    /// Leave out repo names, commit messages, people and dates.
+    #[arg(long)]
+    redact: bool,
+    /// Shorten names instead of hiding them: repos as z•••o, people as initials.
+    #[arg(long, conflicts_with = "redact")]
+    mask_names: bool,
+    /// Words to always mask, such as client names. Repeat or comma separate.
+    #[arg(long, value_delimiter = ',', value_name = "WORD")]
+    blocklist: Vec<String>,
+    /// File with one blocked word per line.
+    #[arg(long, value_name = "FILE")]
+    blocklist_file: Option<PathBuf>,
+    /// Include repo names, commit messages and people's names without asking.
+    /// With --mask-names, names stay masked and only messages are included.
+    #[arg(long, conflicts_with = "redact")]
+    show_private: bool,
+    /// Do not ask anything. Private details are masked unless --show-private.
+    #[arg(long, short = 'y')]
+    yes: bool,
+    /// Hide the small "made with devwrapped" line.
+    #[arg(long)]
+    no_tagline: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Format {
+    Png,
+    Svg,
+    Both,
+}
+
+fn default_year() -> i32 {
+    let today = Date::today_utc();
+    // Wrapped season runs into January; then last year is what people want.
+    if today.month == 1 { today.year - 1 } else { today.year }
+}
+
+fn main() {
+    if let Err(err) = run() {
+        let style = anstyle::Style::new().bold().fg_color(Some(anstyle::AnsiColor::Red.into()));
+        anstream::eprintln!("{style}error:{style:#} {err:#}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
+    let matches = Cli::command().get_matches();
+    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|err| err.exit());
+    let year = cli.scan.year.unwrap_or_else(default_year);
+    match cli.command {
+        None if !cli.json && interview::can_ask() => {
+            let typed = |id: &str| matches.value_source(id) == Some(ValueSource::CommandLine);
+            let given = interview::Given { root: typed("root"), year: typed("year"), emails: typed("emails") };
+            interview::run(&cli.scan, year, given)?;
+        }
+        None => {
+            let (w, elapsed) = scan_year(&cli.scan, year)?;
+            if cli.json {
+                println!("{}", serde_json::to_string_pretty(&w)?);
+            } else {
+                preview::print(&w, Some(elapsed));
+            }
+        }
+        Some(Command::Export(args)) => {
+            let (w, _) = scan_year(&cli.scan, year)?;
+            export::run(&w, &args)?;
+        }
+        Some(Command::Demo { export, preview: only_preview }) => {
+            let w = metrics::compute(&demo::sample_scan(year), Date::last_of_year(year));
+            if cli.json {
+                println!("{}", serde_json::to_string_pretty(&w)?);
+            } else if only_preview {
+                preview::print(&w, None);
+            } else {
+                export::run(&w, &export)?;
+            }
+        }
+        Some(Command::Themes) => preview::themes(),
+        Some(Command::Archetypes) => preview::archetypes(),
+    }
+    Ok(())
+}
+
+fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration)> {
+    let started = Instant::now();
+    let root = args.root.canonicalize().with_context(|| format!("cannot open {}", args.root.display()))?;
+    let opts = discover::DiscoverOptions { max_depth: args.depth, skip: args.skip.clone() };
+    let repos = discover::find_repos(&root, &opts);
+    if repos.is_empty() {
+        bail!(
+            "no git repos found in {} (searched {} levels deep). Try --root ~/code or --depth 6",
+            root.display(),
+            args.depth
+        );
+    }
+    preview::status(&format!("Scanning {} repo{} for {year}…", repos.len(), if repos.len() == 1 { "" } else { "s" }));
+    let result =
+        scan::scan(&repos, &scan::ScanOptions { year, extra_emails: args.emails.clone(), skip_diffs: args.fast })?;
+    let w = metrics::compute(&result, Date::today_utc());
+    if w.totals.commits == 0 {
+        let who = if w.identity.emails.is_empty() { "you".to_string() } else { w.identity.emails.join(", ") };
+        let mut msg = format!("found no commits by {who} in {year}.");
+        if let Some(hint) = w.warnings.iter().find(|m| m.contains("--email")) {
+            msg.push_str(&format!("\n  {hint}"));
+        } else {
+            msg.push_str(" Add the email you commit with using --email, or pick another --year.");
+        }
+        bail!(msg);
+    }
+    Ok((w, started.elapsed()))
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        super::Cli::command().debug_assert();
+    }
+}

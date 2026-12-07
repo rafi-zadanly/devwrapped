@@ -1,0 +1,252 @@
+//! The one-image recap, in two shapes:
+//!
+//! - portrait 1080×1350 (4:5) for an Instagram or LinkedIn post,
+//! - wide 1200×630 for X, link previews and READMEs.
+//!
+//! Both are built from the same pieces: the archetype badge, the commit count
+//! with the year-over-year change, a few stat tiles, month bars and the year strip.
+
+use devwrapped_core::Date;
+use devwrapped_core::date::{long_month_name, short_month_name};
+use devwrapped_core::model::Wrapped;
+
+use crate::icons;
+use crate::slides::{int, pill, vs_last_year};
+use crate::svg::{Anchor, Svg};
+use crate::theme::{self, Palette, Style, Theme};
+
+pub const PORTRAIT: (f32, f32) = (1080.0, 1350.0);
+pub const WIDE: (f32, f32) = (1200.0, 630.0);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Portrait,
+    Wide,
+}
+
+/// What every summary shape needs to draw.
+struct Card<'a> {
+    svg: Svg,
+    t: &'a Theme,
+    p: Palette,
+    w: &'a Wrapped,
+}
+
+pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape) -> String {
+    let (width, height) = match shape {
+        Shape::Portrait => PORTRAIT,
+        Shape::Wide => WIDE,
+    };
+    let p = t.palette(0);
+    let mut svg = Svg::new(width, height);
+    theme::title(&mut svg, &format!("devwrapped {} summary", w.year));
+    theme::background(&mut svg, t, p, 1);
+    let mut card = Card { svg, t, p, w };
+    match shape {
+        Shape::Portrait => portrait(&mut card, footer),
+        Shape::Wide => wide(&mut card, footer),
+    }
+    card.svg.finish()
+}
+
+// Margins clear the paper theme's double frame, which sits 46 px inside the edge.
+
+fn portrait(c: &mut Card, footer: Option<&str>) {
+    let (w, h) = PORTRAIT;
+    let m = 72.0;
+    let inner = w - 2.0 * m;
+    let (t, p) = (c.t, c.p);
+
+    c.svg.text(m, 120.0, t.label, 26.0, p.muted, Anchor::Start, &format!("devwrapped · {}", c.w.year));
+    let title = format!("My {} in code", c.w.year);
+    let size = display_size(t, &title, inner, 88.0, 64.0);
+    c.svg.text(m, 150.0 + t.display.font.cap_height(size), t.display, size, p.fg, Anchor::Start, &title);
+
+    // The archetype is the headline.
+    let (band_top, band_h) = (260.0, 180.0);
+    tile(c, m, band_top, inner, band_h);
+    archetype(c, m + 40.0, band_top + band_h / 2.0, 60.0, inner - 80.0);
+
+    // Commits, the change since last year, and twelve month bars.
+    let row = band_top + band_h + 50.0;
+    commit_count(c, m, row, inner * 0.55, 104.0);
+    month_bars(c, m + inner * 0.6, row, inner * 0.4, 156.0);
+
+    // Six stat tiles, 3 × 2.
+    let top = row + 210.0;
+    let (gap, th) = (20.0, 150.0);
+    let tw = (inner - 2.0 * gap) / 3.0;
+    for (i, (value, label)) in stats(c.w).iter().take(6).enumerate() {
+        let (x, y) = (m + (i % 3) as f32 * (tw + gap), top + (i / 3) as f32 * (th + gap));
+        stat_tile(c, x, y, tw, th, value, label);
+    }
+
+    year_strip(c, w / 2.0, top + 2.0 * th + gap + 50.0, inner, 18.0);
+
+    if let Some(text) = footer {
+        c.svg.text(w - m, h - 72.0, t.label, 22.0, p.muted, Anchor::End, text);
+    }
+}
+
+fn wide(c: &mut Card, footer: Option<&str>) {
+    let (w, _) = WIDE;
+    let m = 72.0;
+    let inner = w - 2.0 * m;
+    let (t, p) = (c.t, c.p);
+
+    c.svg.text(m, 98.0, t.label, 22.0, p.muted, Anchor::Start, &format!("devwrapped · {}", c.w.year));
+    if let Some(text) = footer {
+        let text = t.label.truncate(text, 22.0, inner * 0.55);
+        c.svg.text(w - m, 98.0, t.label, 22.0, p.muted, Anchor::End, &text);
+    }
+
+    // Left: commits and the archetype.
+    let left = 490.0;
+    commit_count(c, m, 132.0, left, 92.0);
+    archetype(c, m, 372.0, 40.0, left);
+
+    // Right: four stat tiles, 2 × 2.
+    let (gap, th) = (16.0, 128.0);
+    let x0 = m + left + 30.0;
+    let tw = (inner - left - 30.0 - gap) / 2.0;
+    for (i, (value, label)) in stats(c.w).iter().take(4).enumerate() {
+        let (x, y) = (x0 + (i % 2) as f32 * (tw + gap), 124.0 + (i / 2) as f32 * (th + gap));
+        stat_tile(c, x, y, tw, th, value, label);
+    }
+
+    year_strip(c, w / 2.0, 446.0, inner, 16.0);
+}
+
+/// A display size that fits `width` and whose capital letters stay under `max_cap` px.
+/// Condensed faces like Anton are much taller than wide, so width alone is not enough.
+fn display_size(t: &Theme, text: &str, width: f32, max: f32, max_cap: f32) -> f32 {
+    let by_width = t.display.fit(text, width, max * t.display_scale, 20.0);
+    by_width.min(max_cap / t.display.font.cap_height(1.0))
+}
+
+/// The values for the stat tiles, most telling first.
+fn stats(w: &Wrapped) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if let Some(s) = &w.calendar.longest_streak {
+        out.push((format!("{} days", s.days), "longest streak".into()));
+    }
+    if let Some(f) = &w.words.favorite {
+        out.push((format!("“{}”", f.word), "favorite word".into()));
+    }
+    out.push((format!("{:02}:00", w.habits.peak_hour), format!("peak hour · {}s", w.habits.peak_weekday.name())));
+    if let Some(l) = w.languages.top.first() {
+        out.push((l.language.clone(), "top language".into()));
+    }
+    // Without repo names (redacted), the tile tells another true story.
+    match &w.repos.favorite {
+        Some(r) => out.push((r.name.clone(), "favorite repo".into())),
+        None => out.push((int(u64::from(w.totals.active_days)), "active days".into())),
+    }
+    if let Some(best) = w.rhythm.best_month {
+        out.push((long_month_name(best).to_string(), "biggest month".into()));
+    }
+    out.push((format!("+{}", int(w.churn.total.added)), "lines written".into()));
+    out
+}
+
+/// The commit count, the word "commits" and the change since last year, below `top`.
+/// The number's capitals are at most `max_cap` px tall.
+fn commit_count(c: &mut Card, x: f32, top: f32, width: f32, max_cap: f32) {
+    let (t, p) = (c.t, c.p);
+    let hero = if t.style == Style::Poster { p.fg } else { p.accent };
+    let n = int(u64::from(c.w.totals.commits));
+    let size = display_size(t, &n, width, 200.0, max_cap);
+    let base = top + t.display.font.cap_height(size);
+    c.svg.text(x - 4.0, base, t.display, size, hero, Anchor::Start, &n);
+    let line = base + 52.0;
+    let used = c.svg.text(x, line, t.body, 34.0, p.fg, Anchor::Start, "commits");
+    if let Some(delta) = vs_last_year(c.w) {
+        pill(&mut c.svg, t, p, x + used + 20.0, line - 12.0, &delta, 20.0);
+    }
+}
+
+/// Archetype icon, name and tagline, vertically centered on `cy`.
+fn archetype(c: &mut Card, x: f32, cy: f32, radius: f32, width: f32) {
+    let (t, p, a) = (c.t, c.p, &c.w.archetype);
+    let (icx, ink) = (x + radius, if t.style == Style::Poster { p.fg } else { p.on_accent });
+    c.svg.circle(icx, cy, radius, p.accent, 1.0);
+    c.svg.push(icons::archetype(a.id, icx, cy, radius * 1.15, ink));
+    let tx = x + 2.0 * radius + 28.0;
+    let name_w = width - (tx - x);
+    let size = display_size(t, a.name, name_w, radius * 1.1, radius * 0.7);
+    c.svg.text(tx, cy - 4.0, t.display, size, p.fg, Anchor::Start, a.name);
+    let tagline = t.body.truncate(a.tagline, 24.0, name_w);
+    c.svg.text(tx, cy + 38.0, t.body, 24.0, p.muted, Anchor::Start, &tagline);
+}
+
+/// Twelve small bars; the best month in the accent color.
+fn month_bars(c: &mut Card, x: f32, top: f32, width: f32, height: f32) {
+    let (t, p) = (c.t, c.p);
+    let months = &c.w.rhythm.by_month;
+    let max = months.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let colw = width / 12.0;
+    let bar = colw * 0.62;
+    let base = top + height - 34.0;
+    let accent = if t.style == Style::Poster { p.fg } else { p.accent };
+    for (i, &n) in months.iter().enumerate() {
+        let bx = x + i as f32 * colw;
+        let bh = if n == 0 { 4.0 } else { 8.0 + (height - 50.0) * n as f32 / max };
+        let best = c.w.rhythm.best_month == Some(i);
+        c.svg.rect(bx, base - bh, bar, bh, 4.0, if best { accent } else { p.fg }, if best { 1.0 } else { 0.3 });
+        let label = &short_month_name(i)[..1];
+        c.svg.text(bx + bar / 2.0, base + 30.0, t.mono, 18.0, p.muted, Anchor::Middle, label);
+    }
+}
+
+fn stat_tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32, value: &str, label: &str) {
+    let (t, p) = (c.t, c.p);
+    tile(c, x, y, w, h);
+    let pad = 24.0;
+    // Leave room for the label line under the value.
+    let size = display_size(t, value, w - 2.0 * pad, 60.0, h - 2.0 * pad - 48.0);
+    c.svg.text(x + pad, y + pad + 8.0 + t.display.font.cap_height(size), t.display, size, p.fg, Anchor::Start, value);
+    let label = t.body.truncate(label, 22.0, w - 2.0 * pad);
+    c.svg.text(x + pad, y + h - pad, t.body, 22.0, p.muted, Anchor::Start, &label);
+}
+
+/// Full-year strip, GitHub style: weeks across, weekdays down, centered on `center_x`.
+fn year_strip(c: &mut Card, center_x: f32, top: f32, width: f32, max_pitch: f32) {
+    let p = c.p;
+    let pitch = (width / 53.0).min(max_pitch);
+    let x = center_x - 53.0 * pitch / 2.0;
+    let cell = pitch - 3.0;
+    let days = &c.w.calendar.days;
+    let first = Date::first_of_year(c.w.year);
+    let max = days.iter().copied().max().unwrap_or(0).max(1);
+    for (i, &n) in days.iter().enumerate() {
+        let slot = i + c.w.calendar.first_weekday;
+        let (cx, cy) = (x + (slot / 7) as f32 * pitch, top + (slot % 7) as f32 * pitch);
+        let future = first.add_days(i as i64) > c.w.as_of;
+        if n == 0 {
+            c.svg.rect(cx, cy, cell, cell, 3.0, p.surface, if future { 0.35 } else { 1.0 });
+        } else {
+            let op = 0.35 + 0.65 * (n as f32 / max as f32).sqrt();
+            c.svg.rect(cx, cy, cell, cell, 3.0, p.accent, op);
+        }
+    }
+}
+
+fn tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32) {
+    let p = c.p;
+    match c.t.style {
+        Style::Paper => c.svg.stroke_rect(x, y, w, h, 0.0, p.fg, 2.0, 1.0),
+        Style::Terminal => {
+            c.svg.rect(x, y, w, h, 6.0, p.surface, 0.9);
+            c.svg.stroke_rect(x, y, w, h, 6.0, p.accent, 2.0, 0.5);
+        }
+        Style::Poster => {
+            c.svg.rect(x + 8.0, y + 8.0, w, h, 0.0, p.fg, 1.0);
+            c.svg.rect(x, y, w, h, 0.0, p.surface, 1.0);
+            c.svg.stroke_rect(x, y, w, h, 0.0, p.fg, 3.0, 1.0);
+        }
+        Style::Neon => {
+            c.svg.rect(x, y, w, h, 24.0, p.surface, 0.75);
+            c.svg.stroke_rect(x, y, w, h, 24.0, p.fg, 1.5, 0.12);
+        }
+    }
+}

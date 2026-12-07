@@ -1,0 +1,22 @@
+[package]
+name = "devwrapped-render"
+description = "Render devwrapped year-in-review story cards as SVG and PNG"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+keywords = ["svg", "png", "wrapped", "cards"]
+categories = ["rendering", "visualization"]
+readme = "../../README.md"
+include = ["src/**/*", "assets/fonts/*", "examples/**/*", "tests/**/*"]
+
+[dependencies]
+devwrapped-core.workspace = true
+gif = "0.14"
+resvg = { version = "0.50", default-features = false, features = ["text"] }
+skrifa = "0.49"
+thiserror = "2.0.21"
+
+[lints]
+workspace = true

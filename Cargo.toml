@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core"]
+members = ["crates/core", "crates/render"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ rust-version = "1.95"
 
 [workspace.dependencies]
 devwrapped-core = { path = "crates/core", version = "0.1.0" }
+devwrapped-render = { path = "crates/render", version = "0.1.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

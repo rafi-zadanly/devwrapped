@@ -55,14 +55,27 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - name: Release notes
+        # The notes are the CHANGELOG section of this version, so a tag
+        # without one fails here instead of shipping empty notes.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## [$version]" 'index($0, v) == 1 { on = 1; next } on && /^(## |\[)/ { exit } on' CHANGELOG.md > NOTES.md
+          grep -q '[^[:space:]]' NOTES.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
+          path: dist
           merge-multiple: true
       - name: Checksums
+        working-directory: dist
         run: sha256sum devwrapped-* > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: NOTES.md
           files: |
-            devwrapped-*
-            SHA256SUMS
-          generate_release_notes: true
+            dist/devwrapped-*
+            dist/SHA256SUMS

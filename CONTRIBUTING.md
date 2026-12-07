@@ -86,3 +86,15 @@ and check every card with long names, redacted data and tiny years.
 The thresholds are guesses. The most useful contribution is data: run
 `devwrapped --json`, and share the shares and counts (not names or messages)
 in an issue, together with which archetype you expected.
+
+## Releasing
+
+1. Set the version in `Cargo.toml` (`[workspace.package]` and the two
+   `workspace.dependencies`), then run `cargo build` to update `Cargo.lock`.
+2. In `CHANGELOG.md`, rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`, start
+   a new empty `[Unreleased]` above it and update the links at the bottom.
+3. Commit as `chore: release vX.Y.Z`, then `git tag vX.Y.Z && git push --tags`.
+
+The release workflow builds every target, writes `SHA256SUMS` and uses the
+version's CHANGELOG section as the release notes. It fails if that section
+is missing.

@@ -1,0 +1,208 @@
+# How every number is computed
+
+devwrapped promises that every number on a card can be traced back to your git
+history. This page is the contract. If the code and this page disagree, that is
+a bug.
+
+Run `devwrapped --json` to see every computed value for your own data.
+
+## Which commits count
+
+A commit counts when **all** of these are true:
+
+1. It is reachable from any ref in the repo (local branches, remote-tracking
+   branches, tags, `HEAD`).
+2. It has **at most one parent**. Merge commits carry no work of their own.
+3. Its **author** email belongs to you, after applying the repo's `.mailmap`.
+   Your emails are collected from `user.email` in the git config of every
+   scanned repo (global, plus repo-local), plus every `--email` you pass.
+   Matching ignores case.
+4. Its **author date**, in the time zone recorded in the commit, falls in the
+   chosen year.
+
+Each commit id counts once, even when the same commit sits in several clones or
+forks.
+
+Commits under your `user.name` with an email that is not yours are **not**
+counted. devwrapped tells you about them and prints the `--email` flags to add.
+
+## Time and dates
+
+All times use the **author time with the UTC offset stored in the commit**,
+not your machine's current time zone. A commit made at 01:30 in Jakarta on
+Jan 1 counts as Jan 1, 01:30, even though it was still Dec 31 in UTC.
+
+| Value | Rule |
+| --- | --- |
+| Commits per day | commits ÷ days from Jan 1 up to today (or Dec 31 once the year is over) |
+| Active days | days with at least one commit |
+| Longest streak | most consecutive calendar days with at least one commit |
+| Busiest day | day with the most commits; ties go to the earlier day |
+| Peak hour, peak weekday | most commits; ties go to the earlier hour or day |
+| After 10 p.m. | commits from 22:00 to 04:59 |
+| Early bird | commits from 05:00 to 08:59 |
+| Office hours | Monday–Friday, 09:00 to 17:59 |
+| Weekend | Saturday and Sunday |
+| Latest night commit | the commit deepest into the night, counting 22:00 as early and 04:59 as latest |
+
+## Words
+
+Only the **subject line** (first line of the message) is used.
+
+- Conventional commit prefixes such as `feat(api)!:` are removed first.
+- Text is lowercased and split on anything that is not a letter, digit, `'` or `-`.
+- Tokens are dropped when they are shorter than 3 or longer than 24
+  characters, only digits, look like a hash (7+ hex characters) or a version
+  (`v1.2.3`).
+- English and Indonesian stopwords and git noise (`merge`, `branch`, …) are dropped.
+- Fix words are dropped from the favorite word because they get their own count.
+
+**Fix commits**: subjects with a conventional `fix:` or `hotfix:` type, or any
+of the words `fix`, `fixes`, `fixed`, `fixing`, `fixup`, `hotfix`, `bugfix`,
+`quickfix`, `perbaiki`, `perbaikan`.
+
+### Most desperate commit
+
+Each subject gets a score:
+
+| Signal | Points |
+| --- | --- |
+| 12 characters or fewer | +2 |
+| 13–25 characters | +1 |
+| more than 50 characters | score is 0, careful messages are not desperate |
+| all capitals (3+ letters) | +2 |
+| each `!` (up to 3) | +1 |
+| a `?` | +1 |
+| a repeated word (stopwords ignored) | +2 |
+| each word like `please`, `why`, `again`, `finally`, `tolong`, `coba` (up to 3) | +1 |
+| committed between 00:00 and 04:59 | +2 |
+
+Scores of 4 or more qualify. The highest score wins; on a tie the later commit
+wins. During `export` you can pick any of the top five instead.
+
+## Lines added and deleted
+
+Each counted commit is diffed against its **first parent** (or the empty tree
+for a root commit), without rename detection. A file is skipped when:
+
+- it is binary,
+- it is a lockfile (`Cargo.lock`, `package-lock.json`, `yarn.lock`,
+  `pnpm-lock.yaml`, `go.sum`, `poetry.lock`, … and any `*.lock`),
+- it is minified or generated output (`*.min.js`, `*.min.css`, `*.map`, `*.snap`, `*.svg`),
+- it lives in a build or vendor folder (`node_modules`, `vendor`, `dist`,
+  `build`, `out`, `.next`, `.nuxt`, `coverage`, `target`, `generated`,
+  `__generated__`, `third_party`, `bower_components`, `.yarn`),
+- it changed by more than **5,000 lines** in a single commit (almost always
+  generated code, vendored code or a data dump).
+
+The **delete ratio** is deleted ÷ added. The **cleanup quarter** is the quarter
+with the highest ratio.
+
+`--fast` skips this step entirely; the churn and language slides then have no data.
+
+## Repos
+
+- **Favorite**: most counted commits; ties sorted by name.
+- **Gone quiet**: not the favorite, at least 5 commits this year, and no commit
+  in the last 60 days before the end of the period. Among those, the one with
+  the most commits.
+
+## Languages
+
+Languages come from file extensions of the lines **added**. Markdown, JSON,
+YAML and TOML count toward line totals but not toward the language story. The
+journey compares the top language of the first and last quarter that have data.
+
+## Collaborators
+
+- **Co-authors**: names in `Co-authored-by:` trailers of your commits.
+- **Same repos**: other people's non-merge commits in the same year, in repos
+  where you committed at least once.
+
+Bots and coding agents (`[bot]`, dependabot, renovate, Claude, Copilot,
+Codex, Devin, Aider, …) are not collaborators and are left out.
+
+## Compared to last year
+
+The scan also reads your commits from the year before, with the same rules but
+without line counts. The commits slide and the summary show the change in
+commit count, such as `+38% vs 2025`. There is no comparison when the year
+before has no commits.
+
+## Month by month
+
+- **Biggest month**: most commits; ties go to the earlier month.
+- **The comeback**: the longest gap between two active days, shown only when it
+  is **14 days or more**. "Back on" is the first active day after the gap, and
+  the first-week count covers that day and the 6 days after it.
+
+## Big moments
+
+- **Biggest addition / deletion**: your commit with the most lines added, and
+  the one with the most lines deleted, using the line rules above. Each needs at
+  least **200 lines**. One commit is never both; ties go to the later commit.
+- **The file you couldn't leave alone**: the path (within one repo) changed in
+  the most of your commits, if that is **10 commits or more**. Excluded files
+  (lockfiles, build output, vendored code) never count, and neither do
+  housekeeping files that change with every dependency bump or release:
+  `package.json`, `Cargo.toml`, `pyproject.toml`, `requirements.txt`, `go.mod`,
+  `composer.json`, `Gemfile`, `pubspec.yaml`, `build.gradle`, `pom.xml`,
+  `README.md`, `CHANGELOG.md` and `.gitignore`.
+
+## Shipped
+
+- **New projects**: repos whose root commit (a commit with no parent) is yours
+  and falls in the year.
+- **Releases**: tags that point at one of your commits from the year. A tag
+  copied into several clones counts once.
+- **Commits by type**: the Conventional Commits prefix (`feat:`, `fix(ui):`,
+  …), shown only when **30% or more** of your commits use one. Variants are
+  folded together: `feature` → `feat`, `hotfix` → `fix`, `doc` → `docs`,
+  `tests` → `test`, and `build`, `ci`, `deps`, `release` → `chore`.
+
+## Fun facts
+
+The slide appears when at least **two** of these facts have data.
+
+| Fact | Rule |
+| --- | --- |
+| Rapid fire | most of your commits inside any 60-minute window, at least 5 |
+| Time zones | distinct UTC offsets recorded in your commits, shown at 2 or more |
+| Holidays | New Year's Day, Valentine's Day, April Fools' Day, Halloween, Christmas Day or New Year's Eve with a commit |
+| Reverts | subjects starting with `Revert` or `revert:` |
+| WIP | subjects containing the word `wip` |
+
+## Archetypes
+
+Each rule compares one value to a threshold. Rules that pass get a strength of
+`value ÷ threshold`; the strongest names you, and the runner-up becomes the
+"also" fact. With fewer than 10 commits you are always The Steady Builder.
+
+| Archetype | Value | Threshold |
+| --- | --- | --- |
+| The Night Shipper | share of commits after 10 p.m. | 35% |
+| The Early Bird | share of commits 05:00–08:59 | 30% |
+| The Refactor Monk | deleted ÷ added (needs 500+ lines added) | 0.8 |
+| The Weekend Warrior | share of weekend commits | 30% |
+| The Streak Machine | longest streak in days | 21 |
+| The Fix Whisperer | share of fix commits | 30% |
+| The Polyglot | languages with at least 5% of lines | 5 |
+| The Repo Hopper | repos with a commit | 8 |
+| The Founder | new projects | 5 |
+| The Release Captain | releases | 10 |
+| The Marathoner | active days | 200 |
+| The Nine-to-Fiver | office-hours share × 0.9 | 75% |
+| The Steady Builder | fallback | — |
+
+These thresholds are first guesses. If your card feels wrong, open an issue
+with the relevant numbers from `devwrapped --json` (leave out names and
+messages) so they can be tuned with real data.
+
+## Known limits
+
+- **Squashed commits** count as one commit at the squash time. Rebased and
+  cherry-picked commits keep their author date, so their times stay right.
+- **Shallow clones** miss older history; devwrapped warns when it finds one.
+- Commits made **with an email it does not know** are missed; add them with `--email`.
+- Only repos **on this machine** are scanned. Work pushed from another machine
+  but never pulled here is invisible.

@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # skrifa must match the version usvg uses, or the binary ships two
+      # copies. Bump it by hand together with resvg and usvg.
+      - dependency-name: skrifa
     groups:
       cargo:
         patterns: ["*"]

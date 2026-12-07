@@ -11,7 +11,10 @@ use devwrapped_core::{Date, SlideKind};
 
 use crate::icons;
 use crate::svg::{Anchor, Face, Svg};
-use crate::theme::{CONTENT_W, H, MARGIN, Palette, Style, Theme, W};
+use crate::theme::{CONTENT_W, MARGIN, Palette, Style, Theme, W};
+
+/// Lowest baseline any slide content may use; the frame footer sits below.
+const BOTTOM: f32 = 1700.0;
 
 pub(crate) struct Ctx<'a> {
     pub svg: Svg,
@@ -931,9 +934,16 @@ fn archetype(c: &mut Ctx) {
     for (i, line) in reason_lines.iter().enumerate() {
         c.svg.text(W / 2.0, top + 70.0 + i as f32 * 48.0, c.t.body, 36.0, fg, Anchor::Middle, line);
     }
-    let mut y = top + box_h + 70.0;
+    // The recap line sits on the content floor; the extra fact only shows
+    // when it fits above it (tall display faces leave less room).
+    let recap_y = BOTTOM;
+    let extra_y = top + box_h + 70.0;
     if let Some(extra) = &a.extra_fact {
-        y = c.para(W / 2.0, y, &format!("Also: {extra}"), 32.0, muted, CONTENT_W, 2, Anchor::Middle);
+        let text = format!("Also: {extra}");
+        let lines = c.t.body.wrap(&text, 32.0, CONTENT_W, 2).len() as f32;
+        if extra_y + (lines - 1.0) * 32.0 * 1.3 <= recap_y - 60.0 {
+            c.para(W / 2.0, extra_y, &text, 32.0, muted, CONTENT_W, 2, Anchor::Middle);
+        }
     }
 
     // One-line recap.
@@ -947,5 +957,5 @@ fn archetype(c: &mut Ctx) {
     let line = recap.join("  ·  ");
     let mono = c.mono();
     let line = mono.truncate(&line, 26.0, CONTENT_W);
-    c.svg.text(W / 2.0, (y + 40.0).clamp(1700.0, H - 200.0), mono, 26.0, muted, Anchor::Middle, &line);
+    c.svg.text(W / 2.0, recap_y, mono, 26.0, muted, Anchor::Middle, &line);
 }

@@ -7,12 +7,9 @@ use devwrapped_core::date::{long_month_name, short_month_name};
 use devwrapped_core::model::BigCommit;
 use devwrapped_core::slides::fun_fact_count;
 
-use super::{Ctx, int, pct, plural};
+use super::{BOTTOM, Ctx, int, pct, plural};
 use crate::svg::Anchor;
 use crate::theme::{CONTENT_W, MARGIN, Style, W};
-
-/// Lowest y any slide content may use; the frame footer sits below.
-const BOTTOM: f32 = 1700.0;
 
 // ── Month by month ─────────────────────────────────────────────────────────
 

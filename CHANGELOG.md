@@ -6,6 +6,8 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Changed
 
 - **Renamed from devwrapped to gitreel**, because the old name was shared by
@@ -51,5 +53,6 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/rafi-zadanly/gitreel/releases/tag/v0.1.0

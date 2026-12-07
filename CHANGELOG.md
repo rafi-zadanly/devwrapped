@@ -6,6 +6,8 @@ Notable changes to devwrapped. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
 The first release.
 
 ### Added
@@ -41,4 +43,5 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/devwrapped/commits/main
+[Unreleased]: https://github.com/rafi-zadanly/devwrapped/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/rafi-zadanly/devwrapped/releases/tag/v0.1.0

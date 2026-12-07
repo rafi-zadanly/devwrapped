@@ -15,7 +15,7 @@ include = ["src/**/*", "assets/fonts/*", "examples/**/*", "tests/**/*"]
 gitreel-core.workspace = true
 gif = "0.14"
 resvg = { version = "0.50", default-features = false, features = ["text"] }
-skrifa = "0.49"
+skrifa = "0.50"
 thiserror = "2.0.21"
 
 [lints]

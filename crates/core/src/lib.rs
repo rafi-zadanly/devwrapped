@@ -4,12 +4,17 @@
 //! [`discover::find_repos`] → [`scan::scan`] → [`metrics::compute`] →
 //! [`privacy`] → a renderer.
 
+pub mod archetype;
 pub mod date;
 pub mod discover;
 pub mod lang;
+pub mod metrics;
 pub mod model;
 pub mod scan;
 pub mod text;
+
+#[cfg(test)]
+mod testing;
 
 pub use date::Date;
 pub use model::Wrapped;

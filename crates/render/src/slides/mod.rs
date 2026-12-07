@@ -549,8 +549,7 @@ fn habits(c: &mut Ctx) {
     let accent = c.p.accent;
     let quiet = c.p.fg;
     c.svg.circle(cx, cy, outer + 26.0, c.p.surface, if c.t.style == Style::Paper { 0.6 } else { 0.5 });
-    for hour in 0..24 {
-        let n = h.by_hour[hour];
+    for (hour, &n) in h.by_hour.iter().enumerate() {
         let a = (hour as f32 / 24.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
         let len = 10.0 + (outer - inner - 10.0) * (n as f32 / max as f32);
         let (x1, y1) = (cx + a.cos() * inner, cy + a.sin() * inner);

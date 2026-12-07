@@ -3,3 +3,9 @@
 //! This crate does no visual I/O. The pipeline is:
 //! [`discover::find_repos`] → [`scan::scan`] → [`metrics::compute`] →
 //! [`privacy`] → a renderer.
+
+pub mod date;
+pub mod lang;
+pub mod text;
+
+pub use date::Date;

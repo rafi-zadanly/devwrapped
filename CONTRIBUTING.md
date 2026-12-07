@@ -1,0 +1,85 @@
+# Contributing
+
+Thanks for helping. devwrapped stays small on purpose: local only, one
+command, one moment per slide, honest numbers.
+
+## Setup
+
+```bash
+cargo test --workspace          # unit tests, a real-git scan test, render smoke tests
+cargo run -- demo --preview     # preview the made-up demo year
+cargo run -- demo --theme all   # write demo cards for every theme
+```
+
+The integration test in `crates/core/tests/scan.rs` builds small repos with
+the `git` binary. The scanner itself never calls `git`.
+
+## Where things live
+
+The pipeline runs left to right; each step is a pure function of the last one,
+except the scan.
+
+```
+discover::find_repos → scan::scan → metrics::compute → privacy → render → files
+     (folders)        (ScanResult)      (Wrapped)      (Wrapped)   (SVG/PNG/GIF)
+```
+
+| Path | What |
+| --- | --- |
+| `crates/core/src/discover.rs` | Finding repos below a folder |
+| `crates/core/src/scan.rs` | Reading commits with `gix` into a `ScanResult` |
+| `crates/core/src/model.rs` | Every data type: `CommitRecord`, `ScanResult`, `Wrapped` |
+| `crates/core/src/metrics/mod.rs` | Core numbers: totals, words, calendar, habits, churn, repos, languages, people |
+| `crates/core/src/metrics/highlights.rs` | Story extras: month by month, big moments, shipping, fun facts |
+| `crates/core/src/archetype.rs` | Archetype rules and thresholds |
+| `crates/core/src/privacy.rs` | Secret scanner, `mask_names`, and the `hide_*` / `redact` functions |
+| `crates/core/src/slides.rs` | Which slides exist, when each has data, what each reveals |
+| `crates/core/src/demo.rs` | The made-up year behind `devwrapped demo` and the tests |
+| `crates/render/src/theme.rs` | Themes: palettes, fonts, backgrounds, frames |
+| `crates/render/src/slides/mod.rs` | Drawing context (`Ctx`) and the core slide layouts |
+| `crates/render/src/slides/highlights.rs` | Layouts for the highlight slides |
+| `crates/render/src/summary.rs` | The portrait and wide summary images |
+| `crates/cli/src/` | Arguments, the guided interview, terminal preview, export |
+
+## Rules of thumb
+
+- **Change a metric, change `docs/METRICS.md`** in the same pull request.
+- **No network code.** No HTTP clients, no telemetry, not even optional.
+- **Hide, don't fake.** When a detail is private, remove it (`None`, empty list).
+  Never draw placeholders like "repo A"; a slide with nothing left is skipped.
+- Slide layouts use a 1080×1920 canvas. Keep content between the eyebrow at
+  y = 430 and y = 1700, and size display text with its cap height (see
+  `Face::below` and `display_size`): condensed fonts are much taller than wide.
+- Fonts must be OFL or similarly permissive and live in
+  `crates/render/assets/fonts` with their license.
+- `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test` must pass.
+
+### Adding a slide
+
+1. Compute the data in `crates/core/src/metrics/` and add its type to
+   `model.rs`. Add a unit test with `crate::testing::{commit, scan}`.
+2. If it holds names, paths, messages or dates, clear them in the matching
+   `hide_*` function in `privacy.rs` and mask them in `Scanner::scrub` and
+   `mask_names`. The tests `redaction_removes_name_slides` and
+   `masking_keeps_name_slides` fail if the JSON still leaks a demo name.
+3. Add a `SlideKind` in `slides.rs`: its place in `ALL`, id, title,
+   availability rule and `sensitive_details`.
+4. Draw it in `crates/render/src/slides/` and print it in
+   `crates/cli/src/preview.rs`.
+5. Give the demo in `demo.rs` enough data for it: the render test checks that
+   the demo shows every slide.
+6. Look at it in every theme with the gallery example, then update
+   `docs/METRICS.md`, the README slide table and `CHANGELOG.md`.
+
+### Adding a theme
+
+Add a `Theme` in `crates/render/src/theme.rs`. Its palettes cycle through
+the slides, so neighbors always differ. Run
+`cargo run --release -p devwrapped-render --example gallery -- out <theme-id>`
+and check every card with long names, redacted data and tiny years.
+
+## Tuning archetypes
+
+The thresholds are guesses. The most useful contribution is data: run
+`devwrapped --json`, and share the shares and counts (not names or messages)
+in an issue, together with which archetype you expected.

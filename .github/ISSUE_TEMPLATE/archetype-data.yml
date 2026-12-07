@@ -1,0 +1,30 @@
+name: Archetype tuning data
+description: Your archetype did not fit? Share your numbers to tune the thresholds.
+labels: [archetype-tuning]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `devwrapped --json` and copy only the numbers below. Leave out repo names, messages, emails and people.
+  - type: input
+    id: got
+    attributes:
+      label: Archetype you got
+      placeholder: The Steady Builder
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Archetype you expected, and why
+      placeholder: The Night Shipper, most of my commits are after 10 p.m.
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Numbers from --json
+      description: Total commits, active days, longest streak, night, weekend, fix and deletion shares, repo and language counts.
+      render: json
+    validations:
+      required: true

@@ -1,0 +1,45 @@
+name: Bug
+description: Something is wrong, crashes or looks broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste private repo names, commit messages or emails.
+        If a card leaks a private detail, [report it privately](https://github.com/rafi-zadanly/devwrapped/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got.
+      placeholder: |
+        devwrapped export --theme paper
+        Expected: ...
+        Got: ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output or card
+      description: Error text, or a screenshot of the card. `devwrapped demo` often shows the same problem with made-up data.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `devwrapped --version`
+      placeholder: devwrapped 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Linux, Windows]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options: [install.sh / install.ps1, Release archive, cargo install, Built from source]

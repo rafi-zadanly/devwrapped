@@ -1,0 +1,24 @@
+name: Slide, theme or archetype idea
+description: A moment worth a slide, a new look, or a nickname.
+labels: [idea]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Slide, Theme, Archetype, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would the card say? One moment per slide works best.
+      placeholder: "You committed on 41 of 52 Mondays. Mondays are your thing."
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: The rule behind it
+      description: Which commits count and how, so the number is honest and can be checked. See docs/METRICS.md for how existing slides do it.

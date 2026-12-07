@@ -111,30 +111,31 @@ previews. Add `--gif` for an animated story you can drop in a chat.
 
 ## Themes
 
-Four templates. Each slide gets one dominant color.
+Four templates, each with its own voice: labels, panels, tags and the
+archetype emblem change with the theme, not just the colors.
 
 ![The archetype slide in the four themes](docs/assets/themes.jpg)
 
 | Theme | Look |
 | --- | --- |
-| `neon` | Dark glow, one electric color per slide (default) |
-| `paper` | Light editorial print with serif headlines |
+| `poster` | Loud flat colors, condensed type, hard shadows (default) |
+| `paper` | An editorial print: serif headlines, italic kickers, ruled callouts |
+| `neon` | Black, with every day of your year as a point of light behind the card |
 | `terminal` | Phosphor glow on a black CRT |
-| `poster` | Loud flat colors and condensed type |
 
 ```bash
 devwrapped export --theme paper
-devwrapped export --theme neon,poster   # several at once, one folder each
+devwrapped export --theme poster,neon   # several at once, one folder each
 devwrapped export --theme all
 ```
 
 <details>
 <summary>See every slide in every theme</summary>
 
-![Neon](docs/assets/neon-all.jpg)
-![Paper](docs/assets/paper-all.jpg)
-![Terminal](docs/assets/terminal-all.jpg)
 ![Poster](docs/assets/poster-all.jpg)
+![Paper](docs/assets/paper-all.jpg)
+![Neon](docs/assets/neon-all.jpg)
+![Terminal](docs/assets/terminal-all.jpg)
 
 </details>
 

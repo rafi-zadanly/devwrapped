@@ -73,8 +73,11 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 
 ### Adding a theme
 
-Add a `Theme` in `crates/render/src/theme.rs`. Its palettes cycle through
-the slides, so neighbors always differ. Run
+Add a `Theme` and a `Style` in `crates/render/src/theme.rs`. Its palettes
+cycle through the slides, so neighbors always differ. The compiler then points
+at every `match` on `Style`: the background and frame in `theme.rs`, and the
+kicker, panel, tag and archetype emblem in `slides/mod.rs` and `summary.rs`.
+Give the theme its own answer for each instead of copying another one. Run
 `cargo run --release -p devwrapped-render --example gallery -- out <theme-id>`
 and check every card with long names, redacted data and tiny years.
 

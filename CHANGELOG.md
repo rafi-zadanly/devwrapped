@@ -12,6 +12,10 @@
 - `--gif` writes `story.gif`, an animated story of the chosen slides.
 - `--handle @you` puts your handle in the footer of every card.
 - Two new archetypes: The Founder and The Release Captain.
+- Poster is the default theme. Neon drops its gradient glows: the background
+  is now your year, one dot per day. Each theme has its own labels, callouts,
+  tags and archetype emblem.
+- The poster archetype slide no longer runs into the footer ticker.
 - Plain `devwrapped` in a terminal is now a guided interview that ends with
   the cards. Piped output and `--json` still only print.
 - `--mask-names` shows repos as `z•••o` and people as initials instead of

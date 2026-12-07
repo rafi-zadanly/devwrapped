@@ -1,4 +1,4 @@
-//! `devwrapped`: your year in git, as shareable story cards.
+//! `gitreel`: your year in git, as shareable story cards.
 
 mod export;
 mod interview;
@@ -10,19 +10,19 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use clap::parser::ValueSource;
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
-use devwrapped_core::model::Wrapped;
-use devwrapped_core::{Date, demo, discover, metrics, scan};
+use gitreel_core::model::Wrapped;
+use gitreel_core::{Date, demo, discover, metrics, scan};
 
 #[derive(Parser)]
 #[command(
-    name = "devwrapped",
+    name = "gitreel",
     version,
     about = "Your year in git, as shareable story cards. 100% local.",
     long_about = "Reads the git history of repos on this machine and turns your year into \
                   vertical story slides. Nothing leaves your computer: no network, no account, \
                   no telemetry. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  devwrapped                         answer a few questions, get your cards\n  devwrapped --root ~/code --year 2026\n  devwrapped export --theme poster   write PNG cards\n  devwrapped export --redact         hide repo names, messages and dates\n  devwrapped export --mask-names     show repos as z•••o, people as initials\n  devwrapped demo                    try it with made-up data"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code --year 2026\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -76,7 +76,7 @@ struct ScanArgs {
 
 #[derive(Args, Clone)]
 pub struct ExportArgs {
-    /// Output folder. Defaults to ./devwrapped-<year>.
+    /// Output folder. Defaults to ./gitreel-<year>.
     #[arg(long, short, value_name = "DIR")]
     out: Option<PathBuf>,
     /// Card theme(s), comma separated: poster, paper, neon, terminal, or all.
@@ -85,7 +85,7 @@ pub struct ExportArgs {
     /// Image format.
     #[arg(long, short, value_enum, default_value_t = Format::Png)]
     format: Format,
-    /// Slides to export, comma separated (see `devwrapped` output for ids).
+    /// Slides to export, comma separated (see `gitreel` output for ids).
     #[arg(long, value_delimiter = ',', value_name = "IDS")]
     slides: Vec<String>,
     /// Do not write the summary images (1080×1350 and 1200×630).
@@ -116,7 +116,7 @@ pub struct ExportArgs {
     /// Do not ask anything. Private details are masked unless --show-private.
     #[arg(long, short = 'y')]
     yes: bool,
-    /// Hide the small "made with devwrapped" line.
+    /// Hide the small "made with gitreel" line.
     #[arg(long)]
     no_tagline: bool,
 }
@@ -222,8 +222,8 @@ mod tests {
     #[test]
     fn default_theme_is_the_first_theme() {
         use clap::Parser;
-        let cli = super::Cli::parse_from(["devwrapped", "export"]);
+        let cli = super::Cli::parse_from(["gitreel", "export"]);
         let Some(super::Command::Export(args)) = cli.command else { panic!("expected export") };
-        assert_eq!(args.theme, [devwrapped_render::Theme::all()[0].id]);
+        assert_eq!(args.theme, [gitreel_render::Theme::all()[0].id]);
     }
 }

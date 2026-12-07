@@ -1,10 +1,18 @@
 # Changelog
 
-Notable changes to devwrapped. The format follows
+Notable changes to gitreel. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- **Renamed from devwrapped to gitreel**, because the old name was shared by
+  many similar projects. The command is now `gitreel`, cards go to
+  `./gitreel-<year>`, the install folder variable is `GITREEL_INSTALL_DIR` and
+  the repo moved to `rafi-zadanly/gitreel`. To switch, delete the old
+  `devwrapped` binary and run the installer again.
 
 ## [0.1.0] - 2026-12-07
 
@@ -43,5 +51,5 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/devwrapped/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/rafi-zadanly/devwrapped/releases/tag/v0.1.0
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/rafi-zadanly/gitreel/releases/tag/v0.1.0

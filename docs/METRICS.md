@@ -1,10 +1,10 @@
 # How every number is computed
 
-devwrapped promises that every number on a card can be traced back to your git
+gitreel promises that every number on a card can be traced back to your git
 history. This page is the contract. If the code and this page disagree, that is
 a bug.
 
-Run `devwrapped --json` to see every computed value for your own data.
+Run `gitreel --json` to see every computed value for your own data.
 
 ## Which commits count
 
@@ -24,7 +24,7 @@ Each commit id counts once, even when the same commit sits in several clones or
 forks.
 
 Commits under your `user.name` with an email that is not yours are **not**
-counted. devwrapped tells you about them and prints the `--email` flags to add.
+counted. gitreel tells you about them and prints the `--email` flags to add.
 
 ## Time and dates
 
@@ -195,14 +195,14 @@ Each rule compares one value to a threshold. Rules that pass get a strength of
 | The Steady Builder | fallback | — |
 
 These thresholds are first guesses. If your card feels wrong, open an issue
-with the relevant numbers from `devwrapped --json` (leave out names and
+with the relevant numbers from `gitreel --json` (leave out names and
 messages) so they can be tuned with real data.
 
 ## Known limits
 
 - **Squashed commits** count as one commit at the squash time. Rebased and
   cherry-picked commits keep their author date, so their times stay right.
-- **Shallow clones** miss older history; devwrapped warns when it finds one.
+- **Shallow clones** miss older history; gitreel warns when it finds one.
 - Commits made **with an email it does not know** are missed; add them with `--email`.
 - Only repos **on this machine** are scanned. Work pushed from another machine
   but never pulled here is invisible.

@@ -1,13 +1,13 @@
-//! The guided run: running `devwrapped` in a terminal asks a few questions,
+//! The guided run: running `gitreel` in a terminal asks a few questions,
 //! previews the year, then walks through making the cards.
 
 use std::io::IsTerminal;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use devwrapped_render::Theme;
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Confirm, Input, MultiSelect, Select};
+use gitreel_render::Theme;
 
 use crate::{ExportArgs, Format, ScanArgs, export, preview};
 
@@ -99,7 +99,7 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
         .interact_text()?;
     let gif = Confirm::with_theme(&ui).with_prompt("Also make an animated story.gif?").default(true).interact()?;
     let out: String =
-        Input::with_theme(&ui).with_prompt("Save to").default(format!("devwrapped-{}", w.year)).interact_text()?;
+        Input::with_theme(&ui).with_prompt("Save to").default(format!("gitreel-{}", w.year)).interact_text()?;
 
     let args = ExportArgs {
         out: Some(expand_home(&out)),

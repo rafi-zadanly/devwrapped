@@ -1,16 +1,16 @@
 #!/bin/sh
-# Install the latest devwrapped release on macOS or Linux.
+# Install the latest gitreel release on macOS or Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/rafi-zadanly/devwrapped/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/rafi-zadanly/gitreel/main/install.sh | sh
 #
-# Set DEVWRAPPED_INSTALL_DIR to choose the folder (default: ~/.local/bin).
+# Set GITREEL_INSTALL_DIR to choose the folder (default: ~/.local/bin).
 set -eu
 
-repo="rafi-zadanly/devwrapped"
-dir="${DEVWRAPPED_INSTALL_DIR:-$HOME/.local/bin}"
+repo="rafi-zadanly/gitreel"
+dir="${GITREEL_INSTALL_DIR:-$HOME/.local/bin}"
 
 fail() {
-    echo "devwrapped install: $*" >&2
+    echo "gitreel install: $*" >&2
     exit 1
 }
 
@@ -29,7 +29,7 @@ if [ "$os" = "apple-darwin" ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null ||
     arch="aarch64"
 fi
 
-asset="devwrapped-$arch-$os.tar.gz"
+asset="gitreel-$arch-$os.tar.gz"
 url="https://github.com/$repo/releases/latest/download"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -48,10 +48,10 @@ fi
 
 tar xzf "$tmp/$asset" -C "$tmp"
 mkdir -p "$dir"
-install -m 755 "$tmp/devwrapped-$arch-$os/devwrapped" "$dir/devwrapped"
-echo "Installed devwrapped to $dir/devwrapped"
+install -m 755 "$tmp/gitreel-$arch-$os/gitreel" "$dir/gitreel"
+echo "Installed gitreel to $dir/gitreel"
 
 case ":$PATH:" in
-    *":$dir:"*) echo "Run: devwrapped" ;;
-    *) echo "Add $dir to your PATH, then run: devwrapped" ;;
+    *":$dir:"*) echo "Run: gitreel" ;;
+    *) echo "Add $dir to your PATH, then run: gitreel" ;;
 esac

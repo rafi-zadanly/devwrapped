@@ -6,9 +6,9 @@
 //! Both are built from the same pieces: the archetype badge, the commit count
 //! with the year-over-year change, a few stat tiles, month bars and the year strip.
 
-use devwrapped_core::Date;
-use devwrapped_core::date::{long_month_name, short_month_name};
-use devwrapped_core::model::Wrapped;
+use gitreel_core::Date;
+use gitreel_core::date::{long_month_name, short_month_name};
+use gitreel_core::model::Wrapped;
 
 use crate::icons;
 use crate::slides::{int, pill, vs_last_year};
@@ -39,7 +39,7 @@ pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape)
     };
     let p = t.palette(0);
     let mut svg = Svg::new(width, height);
-    theme::title(&mut svg, &format!("devwrapped {} summary", w.year));
+    theme::title(&mut svg, &format!("gitreel {} summary", w.year));
     theme::background(&mut svg, t, p, &w.calendar.days);
     let mut card = Card { svg, t, p, w };
     match shape {
@@ -57,7 +57,7 @@ fn portrait(c: &mut Card, footer: Option<&str>) {
     let inner = w - 2.0 * m;
     let (t, p) = (c.t, c.p);
 
-    c.svg.text(m, 120.0, t.label, 26.0, p.muted, Anchor::Start, &format!("devwrapped · {}", c.w.year));
+    c.svg.text(m, 120.0, t.label, 26.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
     let title = format!("My {} in code", c.w.year);
     let size = display_size(t, &title, inner, 88.0, 64.0);
     c.svg.text(m, 150.0 + t.display.font.cap_height(size), t.display, size, p.fg, Anchor::Start, &title);
@@ -94,7 +94,7 @@ fn wide(c: &mut Card, footer: Option<&str>) {
     let inner = w - 2.0 * m;
     let (t, p) = (c.t, c.p);
 
-    c.svg.text(m, 98.0, t.label, 22.0, p.muted, Anchor::Start, &format!("devwrapped · {}", c.w.year));
+    c.svg.text(m, 98.0, t.label, 22.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
     if let Some(text) = footer {
         let text = t.label.truncate(text, 22.0, inner * 0.55);
         c.svg.text(w - m, 98.0, t.label, 22.0, p.muted, Anchor::End, &text);

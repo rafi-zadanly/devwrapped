@@ -7,13 +7,13 @@ use std::path::{Path, PathBuf};
 use anstream::println;
 use anstyle::Style;
 use anyhow::{Context, Result, bail};
-use devwrapped_core::model::Wrapped;
-use devwrapped_core::privacy::{self, Scanner};
-use devwrapped_core::slides::Sensitive;
-use devwrapped_core::{SlideKind, slides};
-use devwrapped_render::{RenderOptions, SummaryShape, Theme};
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Confirm, MultiSelect, Select};
+use gitreel_core::model::Wrapped;
+use gitreel_core::privacy::{self, Scanner};
+use gitreel_core::slides::Sensitive;
+use gitreel_core::{SlideKind, slides};
+use gitreel_render::{RenderOptions, SummaryShape, Theme};
 use rayon::prelude::*;
 
 use crate::{ExportArgs, Format};
@@ -67,7 +67,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         bail!("no slides left to export");
     }
 
-    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("devwrapped-{}", w.year)));
+    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("gitreel-{}", w.year)));
     let handle = args.handle.as_deref().map(normalize_handle).filter(|h| h.len() > 1);
     let mut jobs: Vec<(PathBuf, String)> = Vec::new();
     // One animated story per theme: (output path, slide SVGs in order).
@@ -77,7 +77,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         let opts = RenderOptions { tagline: !args.no_tagline, handle: handle.as_deref(), ..RenderOptions::new(theme) };
         let mut story = Vec::new();
         for (i, (kind, data)) in prepared.iter().enumerate() {
-            let svg = devwrapped_render::slide_svg(data, *kind, i, prepared.len(), opts);
+            let svg = gitreel_render::slide_svg(data, *kind, i, prepared.len(), opts);
             if args.gif {
                 story.push(svg.clone());
             }
@@ -93,7 +93,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
                 privacy::hide_repo_names(&mut data);
             }
             for (shape, name) in [(SummaryShape::Portrait, "summary"), (SummaryShape::Wide, "summary-wide")] {
-                jobs.push((dir.join(name), devwrapped_render::summary_svg(&data, shape, opts)));
+                jobs.push((dir.join(name), gitreel_render::summary_svg(&data, shape, opts)));
             }
         }
     }
@@ -111,7 +111,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
     let gif_paths = gifs
         .par_iter()
         .map(|(path, story)| {
-            let bytes = devwrapped_render::story_gif(story)?;
+            let bytes = gitreel_render::story_gif(story)?;
             std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))?;
             Ok(path.clone())
         })
@@ -134,7 +134,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
     } else if args.mask_names {
         println!("{DIM}Masked names: repos and files as z•••o, people as initials.{DIM:#}");
     }
-    println!("{DIM}Share them and tag #devwrapped.{DIM:#}");
+    println!("{DIM}Share them and tag #gitreel.{DIM:#}");
     Ok(())
 }
 
@@ -276,13 +276,13 @@ fn write(stem: &Path, svg: &str, format: Format) -> Result<Vec<PathBuf>> {
     let mut out = Vec::new();
     if matches!(format, Format::Png | Format::Both) {
         let path = stem.with_extension("png");
-        let png = devwrapped_render::png(svg)?;
+        let png = gitreel_render::png(svg)?;
         std::fs::write(&path, png).with_context(|| format!("cannot write {}", path.display()))?;
         out.push(path);
     }
     if matches!(format, Format::Svg | Format::Both) {
         let path = stem.with_extension("svg");
-        let portable = devwrapped_render::portable_svg(svg)?;
+        let portable = gitreel_render::portable_svg(svg)?;
         std::fs::write(&path, portable).with_context(|| format!("cannot write {}", path.display()))?;
         out.push(path);
     }

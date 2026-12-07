@@ -1,5 +1,5 @@
 [package]
-name = "devwrapped-core"
+name = "gitreel-core"
 description = "Read local git history and compute a developer's year in review"
 version.workspace = true
 edition.workspace = true

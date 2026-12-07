@@ -34,15 +34,15 @@ jobs:
         shell: bash
         run: |
           # No version in the name, so .../releases/latest/download/<name> always works.
-          name="devwrapped-${{ matrix.target }}"
+          name="gitreel-${{ matrix.target }}"
           mkdir "$name"
           cp README.md LICENSE-MIT LICENSE-APACHE "$name/"
           if [[ "${{ matrix.target }}" == *windows* ]]; then
-            cp "target/${{ matrix.target }}/release/devwrapped.exe" "$name/"
+            cp "target/${{ matrix.target }}/release/gitreel.exe" "$name/"
             7z a "$name.zip" "$name" > /dev/null
             echo "ASSET=$name.zip" >> "$GITHUB_ENV"
           else
-            cp "target/${{ matrix.target }}/release/devwrapped" "$name/"
+            cp "target/${{ matrix.target }}/release/gitreel" "$name/"
             tar czf "$name.tar.gz" "$name"
             echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
           fi
@@ -72,10 +72,10 @@ jobs:
           merge-multiple: true
       - name: Checksums
         working-directory: dist
-        run: sha256sum devwrapped-* > SHA256SUMS
+        run: sha256sum gitreel-* > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           body_path: NOTES.md
           files: |
-            dist/devwrapped-*
+            dist/gitreel-*
             dist/SHA256SUMS

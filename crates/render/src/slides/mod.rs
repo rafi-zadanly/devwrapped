@@ -5,9 +5,9 @@
 
 mod highlights;
 
-use devwrapped_core::model::{CommitMoment, Wrapped};
-pub use devwrapped_core::text::thousands as int;
-use devwrapped_core::{Date, SlideKind};
+use gitreel_core::model::{CommitMoment, Wrapped};
+pub use gitreel_core::text::thousands as int;
+use gitreel_core::{Date, SlideKind};
 
 use crate::fonts::Font;
 use crate::icons;
@@ -576,7 +576,7 @@ fn habits(c: &mut Ctx) {
         let bh = 8.0 + 92.0 * (n as f32 / max_wd as f32);
         let peak = i == h.peak_weekday.index();
         c.svg.rect(x, by - bh, colw * 0.6, bh, 8.0, if peak { accent } else { quiet }, if peak { 1.0 } else { 0.3 });
-        let day = devwrapped_core::date::Weekday::from_index(i).short();
+        let day = gitreel_core::date::Weekday::from_index(i).short();
         c.svg.text(x + colw * 0.3, by + 40.0, c.t.mono, 24.0, if peak { fg } else { muted }, Anchor::Middle, day);
     }
     if let Some(m) = &h.latest_night {

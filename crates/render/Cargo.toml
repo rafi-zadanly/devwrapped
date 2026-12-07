@@ -1,6 +1,6 @@
 [package]
-name = "devwrapped-render"
-description = "Render devwrapped year-in-review story cards as SVG and PNG"
+name = "gitreel-render"
+description = "Render gitreel year-in-review story cards as SVG and PNG"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,7 +12,7 @@ readme = "../../README.md"
 include = ["src/**/*", "assets/fonts/*", "examples/**/*", "tests/**/*"]
 
 [dependencies]
-devwrapped-core.workspace = true
+gitreel-core.workspace = true
 gif = "0.14"
 resvg = { version = "0.50", default-features = false, features = ["text"] }
 skrifa = "0.49"

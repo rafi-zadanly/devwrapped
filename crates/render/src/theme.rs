@@ -300,7 +300,7 @@ pub struct Frame<'a> {
     pub index: usize,
     pub total: usize,
     pub title: &'a str,
-    /// Footer text, such as "made with devwrapped".
+    /// Footer text, such as "made with gitreel".
     pub footer: Option<&'a str>,
 }
 
@@ -320,7 +320,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
                 svg.rect(x, 92.0, seg, 6.0, 3.0, fill, op);
             }
             svg.circle(MARGIN + 9.0, 171.0, 9.0, p.accent, 1.0);
-            svg.text(MARGIN + 32.0, 182.0, small, 28.0, p.fg, Anchor::Start, &format!("devwrapped {}", f.year));
+            svg.text(MARGIN + 32.0, 182.0, small, 28.0, p.fg, Anchor::Start, &format!("gitreel {}", f.year));
             svg.text(w - MARGIN, 182.0, small, 28.0, p.muted, Anchor::End, &counter);
             if let Some(footer) = f.footer {
                 svg.text(w / 2.0, h - 110.0, small, 24.0, p.muted, Anchor::Middle, footer);
@@ -328,7 +328,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
         }
         Style::Paper => {
             let serif = Face::new(Font::SerifRegular);
-            svg.text(w / 2.0, 168.0, serif.tracking(0.02), 64.0, p.fg, Anchor::Middle, "The Dev Wrapped");
+            svg.text(w / 2.0, 168.0, serif.tracking(0.02), 64.0, p.fg, Anchor::Middle, "The Git Reel");
             svg.line(MARGIN, 200.0, w - MARGIN, 200.0, p.fg, 3.0, 1.0);
             svg.line(MARGIN, 210.0, w - MARGIN, 210.0, p.fg, 1.0, 1.0);
             svg.text(MARGIN, 246.0, small, 22.0, p.muted, Anchor::Start, &format!("Vol. {}", f.year));
@@ -351,7 +351,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
                 26.0,
                 p.muted,
                 Anchor::Middle,
-                &format!("~/devwrapped --year {}", f.year),
+                &format!("~/gitreel --year {}", f.year),
             );
             svg.text(
                 w - MARGIN,
@@ -371,7 +371,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
         }
         Style::Poster => {
             let anton = Face::new(Font::Anton).upper();
-            svg.text(MARGIN, 190.0, anton, 56.0, p.fg, Anchor::Start, "Devwrapped");
+            svg.text(MARGIN, 190.0, anton, 56.0, p.fg, Anchor::Start, "Gitreel");
             svg.text(w - MARGIN, 190.0, anton, 56.0, p.fg, Anchor::End, &f.year.to_string());
             svg.rect(MARGIN, 222.0, w - 2.0 * MARGIN, 10.0, 0.0, p.fg, 1.0);
             svg.text(MARGIN, 276.0, small, 24.0, p.fg, Anchor::Start, f.title);

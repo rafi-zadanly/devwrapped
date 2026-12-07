@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. devwrapped stays small on purpose: local only, one
+Thanks for helping. gitreel stays small on purpose: local only, one
 command, one moment per slide, honest numbers.
 
 ## Setup
@@ -34,7 +34,7 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 | `crates/core/src/archetype.rs` | Archetype rules and thresholds |
 | `crates/core/src/privacy.rs` | Secret scanner, `mask_names`, and the `hide_*` / `redact` functions |
 | `crates/core/src/slides.rs` | Which slides exist, when each has data, what each reveals |
-| `crates/core/src/demo.rs` | The made-up year behind `devwrapped demo` and the tests |
+| `crates/core/src/demo.rs` | The made-up year behind `gitreel demo` and the tests |
 | `crates/render/src/theme.rs` | Themes: palettes, fonts, backgrounds, frames |
 | `crates/render/src/slides/mod.rs` | Drawing context (`Ctx`) and the core slide layouts |
 | `crates/render/src/slides/highlights.rs` | Layouts for the highlight slides |
@@ -78,13 +78,13 @@ cycle through the slides, so neighbors always differ. The compiler then points
 at every `match` on `Style`: the background and frame in `theme.rs`, and the
 kicker, panel, tag and archetype emblem in `slides/mod.rs` and `summary.rs`.
 Give the theme its own answer for each instead of copying another one. Run
-`cargo run --release -p devwrapped-render --example gallery -- out <theme-id>`
+`cargo run --release -p gitreel-render --example gallery -- out <theme-id>`
 and check every card with long names, redacted data and tiny years.
 
 ## Tuning archetypes
 
 The thresholds are guesses. The most useful contribution is data: run
-`devwrapped --json`, and share the shares and counts (not names or messages)
+`gitreel --json`, and share the shares and counts (not names or messages)
 in an issue, together with which archetype you expected.
 
 ## Releasing

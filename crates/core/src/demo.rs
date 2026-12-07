@@ -1,4 +1,4 @@
-//! A made-up developer, for `devwrapped demo`, the README and tests.
+//! A made-up developer, for `gitreel demo`, the README and tests.
 //!
 //! The data goes through the real metrics pipeline, so demo cards look
 //! exactly like real ones. Every slide has enough data to show.
@@ -42,7 +42,7 @@ const REPOS: &[DemoRepo] = &[
         files: &["src/cart/cart.service.ts", "src/orders/orders.ts", "migrations/schema.sql"],
     },
     DemoRepo {
-        name: "devwrapped",
+        name: "gitreel",
         languages: &[("Rust", 90), ("Shell", 4)],
         files: &["src/slides.rs", "src/scan.rs", "README.md"],
     },

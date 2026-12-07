@@ -14,8 +14,8 @@ mod summary;
 mod svg;
 pub mod theme;
 
-use devwrapped_core::SlideKind;
-use devwrapped_core::model::Wrapped;
+use gitreel_core::SlideKind;
+use gitreel_core::model::Wrapped;
 use resvg::{tiny_skia, usvg};
 
 pub use theme::Theme;
@@ -49,7 +49,7 @@ pub enum RenderError {
 #[derive(Clone, Copy)]
 pub struct RenderOptions<'a> {
     pub theme: &'a Theme,
-    /// Show the small "made with devwrapped" line.
+    /// Show the small "made with gitreel" line.
     pub tagline: bool,
     /// A social handle such as `@ada`, shown in the footer.
     pub handle: Option<&'a str>,
@@ -64,9 +64,9 @@ impl<'a> RenderOptions<'a> {
     /// The footer line, if anything should be shown there.
     fn footer(&self) -> Option<String> {
         match (self.handle, self.tagline) {
-            (Some(h), true) => Some(format!("{h}  ·  made with devwrapped")),
+            (Some(h), true) => Some(format!("{h}  ·  made with gitreel")),
             (Some(h), false) => Some(h.to_string()),
-            (None, true) => Some("made with devwrapped".into()),
+            (None, true) => Some("made with gitreel".into()),
             (None, false) => None,
         }
     }
@@ -79,7 +79,7 @@ pub fn slide_svg(w: &Wrapped, kind: SlideKind, index: usize, total: usize, opts:
     let color_slot = SlideKind::ALL.iter().position(|k| *k == kind).unwrap_or(index);
     let p = opts.theme.palette(color_slot);
     let mut canvas = svg::Svg::new(theme::W, theme::H);
-    theme::title(&mut canvas, &format!("devwrapped {} — {}", w.year, kind.title()));
+    theme::title(&mut canvas, &format!("gitreel {} — {}", w.year, kind.title()));
     theme::background(&mut canvas, opts.theme, p, &w.calendar.days);
     theme::frame(
         &mut canvas,

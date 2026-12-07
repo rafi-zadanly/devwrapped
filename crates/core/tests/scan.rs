@@ -4,9 +4,9 @@
 use std::path::Path;
 use std::process::Command;
 
-use devwrapped_core::discover::{DiscoverOptions, find_repos};
-use devwrapped_core::scan::{ScanOptions, scan};
-use devwrapped_core::{Date, metrics};
+use gitreel_core::discover::{DiscoverOptions, find_repos};
+use gitreel_core::scan::{ScanOptions, scan};
+use gitreel_core::{Date, metrics};
 
 const ME: &str = "me@example.com";
 

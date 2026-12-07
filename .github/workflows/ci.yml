@@ -61,7 +61,7 @@ jobs:
                      | sort | uniq -c | sort -rn | head -1 | awk '{print "--email " $2}'; done)
           cd "$GITHUB_WORKSPACE"
           start=$(date +%s.%N)
-          ./target/release/devwrapped --root /tmp/bench --year 2025 $emails --json > /dev/null
+          ./target/release/gitreel --root /tmp/bench --year 2025 $emails --json > /dev/null
           elapsed=$(echo "$(date +%s.%N) - $start" | bc)
           echo "Scanned 10 repos in ${elapsed}s"
           echo "### Scan time: ${elapsed}s for 10 repos (target: under 3s)" >> "$GITHUB_STEP_SUMMARY"

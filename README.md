@@ -1,7 +1,7 @@
-# devwrapped
+# gitreel
 
-[![CI](https://github.com/rafi-zadanly/devwrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/rafi-zadanly/devwrapped/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/rafi-zadanly/devwrapped)](https://github.com/rafi-zadanly/devwrapped/releases/latest)
+[![CI](https://github.com/rafi-zadanly/gitreel/actions/workflows/ci.yml/badge.svg)](https://github.com/rafi-zadanly/gitreel/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/rafi-zadanly/gitreel)](https://github.com/rafi-zadanly/gitreel/releases/latest)
 [![License: MIT or Apache-2.0](https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue)](#license)
 
 **Your year in git, as story cards you actually want to share.**
@@ -10,27 +10,27 @@ One command reads the git history on your machine and turns your year into
 vertical slides: your 2 a.m. commits, the word you typed 300 times, the streak
 you never broke. Local only. No login, no token, no upload.
 
-![Five devwrapped story cards in different themes](docs/assets/hero.jpg)
+![Five gitreel story cards in different themes](docs/assets/hero.jpg)
 
 ## Install
 
 **macOS and Linux**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rafi-zadanly/devwrapped/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/rafi-zadanly/gitreel/main/install.sh | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/rafi-zadanly/devwrapped/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/rafi-zadanly/gitreel/main/install.ps1 | iex
 ```
 
 The script downloads the latest build from
-[GitHub Releases](https://github.com/rafi-zadanly/devwrapped/releases), checks
+[GitHub Releases](https://github.com/rafi-zadanly/gitreel/releases), checks
 its SHA-256 checksum and puts one binary in `~/.local/bin` (Windows:
-`%LOCALAPPDATA%\Programs\devwrapped`, added to your PATH). Set
-`DEVWRAPPED_INSTALL_DIR` to pick another folder.
+`%LOCALAPPDATA%\Programs\gitreel`, added to your PATH). Set
+`GITREEL_INSTALL_DIR` to pick another folder.
 
 <details>
 <summary>Other ways: with Rust, by hand, or from source</summary>
@@ -38,47 +38,47 @@ its SHA-256 checksum and puts one binary in `~/.local/bin` (Windows:
 With Rust 1.95 or newer:
 
 ```bash
-cargo install --git https://github.com/rafi-zadanly/devwrapped devwrapped
+cargo install --git https://github.com/rafi-zadanly/gitreel gitreel
 ```
 
 By hand: download the archive for your system from
-[Releases](https://github.com/rafi-zadanly/devwrapped/releases/latest), unpack
-it and put `devwrapped` somewhere on your PATH.
+[Releases](https://github.com/rafi-zadanly/gitreel/releases/latest), unpack
+it and put `gitreel` somewhere on your PATH.
 
 | System | Archive |
 | --- | --- |
-| macOS, Apple silicon | `devwrapped-aarch64-apple-darwin.tar.gz` |
-| macOS, Intel | `devwrapped-x86_64-apple-darwin.tar.gz` |
-| Linux, x86-64 (any distro) | `devwrapped-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM64 (any distro) | `devwrapped-aarch64-unknown-linux-musl.tar.gz` |
-| Windows, x86-64 | `devwrapped-x86_64-pc-windows-msvc.zip` |
+| macOS, Apple silicon | `gitreel-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `gitreel-x86_64-apple-darwin.tar.gz` |
+| Linux, x86-64 (any distro) | `gitreel-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM64 (any distro) | `gitreel-aarch64-unknown-linux-musl.tar.gz` |
+| Windows, x86-64 | `gitreel-x86_64-pc-windows-msvc.zip` |
 
 From source:
 
 ```bash
-git clone https://github.com/rafi-zadanly/devwrapped
-cd devwrapped
+git clone https://github.com/rafi-zadanly/gitreel
+cd gitreel
 cargo build --release
-./target/release/devwrapped demo
+./target/release/gitreel demo
 ```
 
-To uninstall, delete the `devwrapped` binary.
+To uninstall, delete the `gitreel` binary.
 
 </details>
 
 ## Quick start
 
 ```bash
-devwrapped                        # a few questions, a preview, then your cards
-devwrapped demo --theme all       # try every theme with made-up data first
-devwrapped export --root ~/code   # or skip the questions: write 1080×1920 PNG cards
+gitreel                        # a few questions, a preview, then your cards
+gitreel demo --theme all       # try every theme with made-up data first
+gitreel export --root ~/code   # or skip the questions: write 1080×1920 PNG cards
 ```
 
 ## Why
 
 Your contribution graph is a grid of green squares. Your git history is a
 story: the side project you abandoned in March, the week you deleted more than
-you wrote, the commit message that just says `PLEASE WORK`. devwrapped tells
+you wrote, the commit message that just says `PLEASE WORK`. gitreel tells
 that story, one moment per slide.
 
 - **Local first.** The binary has no HTTP client. It opens repos read-only and
@@ -87,7 +87,7 @@ that story, one moment per slide.
   under 30 seconds.
 - **Moments, not numbers.** Each slide tells one specific, personal thing.
 - **Honest.** Every number follows [documented rules](docs/METRICS.md) and can
-  be checked with `devwrapped --json`.
+  be checked with `gitreel --json`.
 
 ## The slides
 
@@ -128,9 +128,9 @@ archetype emblem change with the theme, not just the colors.
 | `terminal` | Phosphor glow on a black CRT |
 
 ```bash
-devwrapped export --theme paper
-devwrapped export --theme poster,neon   # several at once, one folder each
-devwrapped export --theme all
+gitreel export --theme paper
+gitreel export --theme poster,neon   # several at once, one folder each
+gitreel export --theme all
 ```
 
 <details>
@@ -145,36 +145,36 @@ devwrapped export --theme all
 
 ## Usage
 
-In a terminal, plain `devwrapped` is a short interview: which folder, which
+In a terminal, plain `gitreel` is a short interview: which folder, which
 year, other emails you commit with. It shows the preview, then asks for
 themes, how to handle private details, your handle, a GIF and where to save,
 and finishes with the slide picker. Any flag you pass (`--root`, `--year`,
 `--email`) skips its question. Piped or with `--json`, it only prints.
 
 ```bash
-devwrapped                              # guided: asks folder, year, themes, privacy
-devwrapped --root ~/code --year 2026    # pick the folder and the year
-devwrapped --email me@work.com          # add an identity you commit with
-devwrapped --json                       # every computed number, as JSON
+gitreel                              # guided: asks folder, year, themes, privacy
+gitreel --root ~/code --year 2026    # pick the folder and the year
+gitreel --email me@work.com          # add an identity you commit with
+gitreel --json                       # every computed number, as JSON
 
-devwrapped export                       # PNGs in ./devwrapped-<year>
-devwrapped export --out ~/Desktop/wrapped --theme poster
-devwrapped export --format svg          # vector files with text as outlines
-devwrapped export --slides commits,heatmap,archetype
-devwrapped export --handle @you --gif   # your handle on every card, plus story.gif
-devwrapped export --mask-names          # repos as z•••o, people as initials
-devwrapped export --redact              # safe for work repos
+gitreel export                       # PNGs in ./gitreel-<year>
+gitreel export --out ~/Desktop/cards --theme poster
+gitreel export --format svg          # vector files with text as outlines
+gitreel export --slides commits,heatmap,archetype
+gitreel export --handle @you --gif   # your handle on every card, plus story.gif
+gitreel export --mask-names          # repos as z•••o, people as initials
+gitreel export --redact              # safe for work repos
 
-devwrapped demo                         # try every theme with made-up data
-devwrapped themes                       # list themes
-devwrapped archetypes                   # list archetypes
+gitreel demo                         # try every theme with made-up data
+gitreel themes                       # list themes
+gitreel archetypes                   # list archetypes
 ```
 
-Without `--year`, devwrapped wraps the current year, or last year during January.
+Without `--year`, gitreel wraps the current year, or last year during January.
 
 ### Who is "you"?
 
-devwrapped matches commit **author** emails, after applying `.mailmap`. It
+gitreel matches commit **author** emails, after applying `.mailmap`. It
 reads `user.email` from the git config of every repo it scans, so a work email
 set only in work repos is picked up too. If it finds commits under your name
 with another email, it tells you the exact `--email` flags to add.
@@ -213,7 +213,7 @@ Nothing leaves your machine. Cards contain private details only when you say so.
    masks client or company names everywhere.
 
 ```bash
-devwrapped export --redact --blocklist "acme,project-x"
+gitreel export --redact --blocklist "acme,project-x"
 ```
 
 ## How the numbers work
@@ -227,7 +227,7 @@ The full rules, including every archetype threshold, are in
 [docs/METRICS.md](docs/METRICS.md).
 
 **Known limits:** squashed commits count once; shallow clones miss older
-history (devwrapped warns you); only repos on this machine are scanned.
+history (gitreel warns you); only repos on this machine are scanned.
 
 ## How it is built
 
@@ -235,9 +235,9 @@ A Cargo workspace with three crates:
 
 | Crate | Job |
 | --- | --- |
-| `devwrapped-core` | Finds repos, reads git with [`gix`](https://github.com/GitoxideLabs/gitoxide) (no `git` binary), computes metrics, privacy. No visual I/O. |
-| `devwrapped-render` | Builds each card as SVG and rasterizes it with [`resvg`](https://github.com/linebender/resvg). Fonts are embedded, so output is identical on every machine. |
-| `devwrapped` | The CLI: preview, prompts and export. |
+| `gitreel-core` | Finds repos, reads git with [`gix`](https://github.com/GitoxideLabs/gitoxide) (no `git` binary), computes metrics, privacy. No visual I/O. |
+| `gitreel-render` | Builds each card as SVG and rasterizes it with [`resvg`](https://github.com/linebender/resvg). Fonts are embedded, so output is identical on every machine. |
+| `gitreel` | The CLI: preview, prompts and export. |
 
 Repos are scanned in parallel with `rayon`. On a laptop, 40+ repos with full
 line counts take about 3 seconds.
@@ -257,4 +257,4 @@ JetBrains Mono, Instrument Serif, Anton).
 
 ---
 
-Made with devwrapped? Share your cards with **#devwrapped**.
+Made with gitreel? Share your cards with **#gitreel**.

@@ -4,11 +4,11 @@ use std::time::Duration;
 
 use anstream::{eprintln, println};
 use anstyle::{AnsiColor, Color, RgbColor, Style};
-use devwrapped_core::date::long_month_name;
-use devwrapped_core::model::Wrapped;
-use devwrapped_core::text::thousands as int;
-use devwrapped_core::{SlideKind, archetype, slides};
-use devwrapped_render::Theme;
+use gitreel_core::date::long_month_name;
+use gitreel_core::model::Wrapped;
+use gitreel_core::text::thousands as int;
+use gitreel_core::{SlideKind, archetype, slides};
+use gitreel_render::Theme;
 
 const ACCENT: Style = Style::new().fg_color(Some(Color::Rgb(RgbColor(200, 255, 46)))).bold();
 const PINK: Style = Style::new().fg_color(Some(Color::Rgb(RgbColor(255, 79, 163)))).bold();
@@ -32,7 +32,7 @@ fn heading(n: usize, kind: SlideKind) {
 pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
     let t = &w.totals;
     println!();
-    print!("{ACCENT}devwrapped {}{ACCENT:#}", w.year);
+    print!("{ACCENT}gitreel {}{ACCENT:#}", w.year);
     match elapsed {
         Some(d) => println!(
             "  {DIM}· {} repos scanned in {:.1}s · data stays on this machine{DIM:#}",
@@ -240,7 +240,7 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
     println!();
     let themes: Vec<&str> = Theme::all().iter().map(|t| t.id).collect();
     println!(
-        "{DIM}Next:{DIM:#} {BOLD}devwrapped export{BOLD:#} {DIM}--theme {} · add --redact for work repos{DIM:#}",
+        "{DIM}Next:{DIM:#} {BOLD}gitreel export{BOLD:#} {DIM}--theme {} · add --redact for work repos{DIM:#}",
         themes.join("|")
     );
 }
@@ -289,7 +289,7 @@ pub fn themes() {
         let mode = if t.is_dark() { "dark" } else { "light" };
         println!("{BOLD}{:<10}{BOLD:#} {DIM}{mode:<6}{DIM:#} {}", t.id, t.description);
     }
-    println!("\n{DIM}Use: devwrapped export --theme paper   (or --theme all){DIM:#}");
+    println!("\n{DIM}Use: gitreel export --theme paper   (or --theme all){DIM:#}");
 }
 
 pub fn archetypes() {

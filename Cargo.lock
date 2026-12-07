@@ -344,45 +344,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "devwrapped"
-version = "0.1.0"
-dependencies = [
- "anstream",
- "anstyle",
- "anyhow",
- "clap",
- "devwrapped-core",
- "devwrapped-render",
- "dialoguer",
- "rayon",
- "serde_json",
-]
-
-[[package]]
-name = "devwrapped-core"
-version = "0.1.0"
-dependencies = [
- "gix",
- "rayon",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "devwrapped-render"
-version = "0.1.0"
-dependencies = [
- "devwrapped-core",
- "gif",
- "resvg",
- "skrifa",
- "thiserror",
-]
-
-[[package]]
 name = "dialoguer"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -540,6 +501,45 @@ checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
 dependencies = [
  "color_quant",
  "weezl",
+]
+
+[[package]]
+name = "gitreel"
+version = "0.1.0"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "anyhow",
+ "clap",
+ "dialoguer",
+ "gitreel-core",
+ "gitreel-render",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "gitreel-core"
+version = "0.1.0"
+dependencies = [
+ "gix",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "gitreel-render"
+version = "0.1.0"
+dependencies = [
+ "gif",
+ "gitreel-core",
+ "resvg",
+ "skrifa",
+ "thiserror",
 ]
 
 [[package]]

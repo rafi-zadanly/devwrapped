@@ -3,9 +3,9 @@
 //! Layouts follow the same frame as the core slides: an eyebrow at y = 430,
 //! a hero below it, and content that ends above y = 1700.
 
-use devwrapped_core::date::{long_month_name, short_month_name};
-use devwrapped_core::model::BigCommit;
-use devwrapped_core::slides::fun_fact_count;
+use gitreel_core::date::{long_month_name, short_month_name};
+use gitreel_core::model::BigCommit;
+use gitreel_core::slides::fun_fact_count;
 
 use super::{BOTTOM, Ctx, int, pct, plural};
 use crate::svg::Anchor;

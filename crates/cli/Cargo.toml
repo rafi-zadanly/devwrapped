@@ -1,5 +1,5 @@
 [package]
-name = "devwrapped"
+name = "gitreel"
 description = "Your year in git, as shareable story cards. Local only, no login."
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ categories = ["command-line-utilities", "development-tools"]
 readme = "../../README.md"
 
 [[bin]]
-name = "devwrapped"
+name = "gitreel"
 path = "src/main.rs"
 
 [dependencies]
@@ -19,8 +19,8 @@ anstream = "1.0.1"
 anstyle = "1.0.15"
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
-devwrapped-core.workspace = true
-devwrapped-render.workspace = true
+gitreel-core.workspace = true
+gitreel-render.workspace = true
 dialoguer = "0.12.0"
 rayon = "1.12.0"
 serde_json = "1.0.157"

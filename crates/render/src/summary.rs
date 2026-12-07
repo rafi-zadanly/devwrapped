@@ -168,8 +168,27 @@ fn commit_count(c: &mut Card, x: f32, top: f32, width: f32, max_cap: f32) {
 /// Archetype icon, name and tagline, vertically centered on `cy`.
 fn archetype(c: &mut Card, x: f32, cy: f32, radius: f32, width: f32) {
     let (t, p, a) = (c.t, c.p, &c.w.archetype);
-    let (icx, ink) = (x + radius, if t.style == Style::Poster { p.fg } else { p.on_accent });
-    c.svg.circle(icx, cy, radius, p.accent, 1.0);
+    let icx = x + radius;
+    // The same emblem treatment as the archetype slide, at badge size.
+    let ink = match t.style {
+        Style::Poster => {
+            c.svg.rect(x, cy - radius, 2.0 * radius, 2.0 * radius, 0.0, p.accent, 1.0);
+            c.svg.stroke_rect(x, cy - radius, 2.0 * radius, 2.0 * radius, 0.0, p.fg, 3.0, 1.0);
+            p.on_accent
+        }
+        Style::Paper => {
+            c.svg.push(format!(
+                r#"<circle cx="{icx}" cy="{cy}" r="{radius}" fill="none" stroke="{}" stroke-width="2"/>"#,
+                p.fg
+            ));
+            p.accent
+        }
+        Style::Terminal => {
+            c.svg.stroke_rect(x, cy - radius, 2.0 * radius, 2.0 * radius, 6.0, p.accent, 2.0, 1.0);
+            p.accent
+        }
+        Style::Neon => p.accent,
+    };
     c.svg.push(icons::archetype(a.id, icx, cy, radius * 1.15, ink));
     let tx = x + 2.0 * radius + 28.0;
     let name_w = width - (tx - x);
@@ -234,7 +253,7 @@ fn year_strip(c: &mut Card, center_x: f32, top: f32, width: f32, max_pitch: f32)
 fn tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32) {
     let p = c.p;
     match c.t.style {
-        Style::Paper => c.svg.stroke_rect(x, y, w, h, 0.0, p.fg, 2.0, 1.0),
+        Style::Paper => c.svg.line(x, y, x + w, y, p.fg, 3.0, 1.0),
         Style::Terminal => {
             c.svg.rect(x, y, w, h, 6.0, p.surface, 0.9);
             c.svg.stroke_rect(x, y, w, h, 6.0, p.accent, 2.0, 0.5);
@@ -244,9 +263,6 @@ fn tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32) {
             c.svg.rect(x, y, w, h, 0.0, p.surface, 1.0);
             c.svg.stroke_rect(x, y, w, h, 0.0, p.fg, 3.0, 1.0);
         }
-        Style::Neon => {
-            c.svg.rect(x, y, w, h, 24.0, p.surface, 0.75);
-            c.svg.stroke_rect(x, y, w, h, 24.0, p.fg, 1.5, 0.12);
-        }
+        Style::Neon => c.svg.rect(x, y, 5.0, h, 2.5, p.accent, 1.0),
     }
 }

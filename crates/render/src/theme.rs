@@ -1,5 +1,7 @@
 //! Card templates. A theme sets fonts, one palette per slide, the background
-//! and the frame (header and footer). The slide layouts are shared.
+//! and the frame (header and footer). The slide layouts are shared; each
+//! style also draws its own labels, panels, tags and archetype emblem
+//! (see `Ctx` in `slides`).
 
 use crate::fonts::Font;
 use crate::svg::{Anchor, Face, Svg, esc};

@@ -9,6 +9,7 @@ use devwrapped_core::model::{CommitMoment, Wrapped};
 pub use devwrapped_core::text::thousands as int;
 use devwrapped_core::{Date, SlideKind};
 
+use crate::fonts::Font;
 use crate::icons;
 use crate::svg::{Anchor, Face, Svg};
 use crate::theme::{CONTENT_W, MARGIN, Palette, Style, Theme, W};
@@ -26,13 +27,26 @@ pub(crate) struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// Section label in the theme's label face.
+    /// Section label, in each theme's own voice: a mono caption on the
+    /// poster, an italic kicker in the paper, a comment in the terminal.
     fn eyebrow(&mut self, y: f32, text: &str) {
-        let (face, color) = (self.t.label, self.label_color());
-        let text =
-            if self.t.style == Style::Terminal { format!("# {}", text.to_lowercase()) } else { text.to_string() };
-        self.svg.text(MARGIN, y, face, 30.0, color, Anchor::Start, &text);
+        self.kicker(MARGIN, y, text, Anchor::Start);
         self.floor = y + 56.0;
+    }
+
+    fn eyebrow_center(&mut self, y: f32, text: &str) {
+        self.kicker(W / 2.0, y, text, Anchor::Middle);
+    }
+
+    fn kicker(&mut self, x: f32, y: f32, text: &str, anchor: Anchor) {
+        let color = self.label_color();
+        let (face, size, text) = match self.t.style {
+            Style::Terminal => (self.t.label, 30.0, format!("# {}", text.to_lowercase())),
+            Style::Paper => (Face::new(Font::SerifItalic), 46.0, text.to_string()),
+            Style::Neon => (self.t.label, 36.0, text.to_string()),
+            Style::Poster => (self.t.label, 30.0, text.to_string()),
+        };
+        self.svg.text(x, y, face, size, color, anchor, &text);
     }
 
     /// A small line of body text above a hero.
@@ -45,13 +59,6 @@ impl Ctx<'_> {
     /// Fit a display size to the floor above `baseline`.
     fn display_size(&self, size: f32, baseline: f32) -> f32 {
         self.t.display.below(size, baseline, self.floor)
-    }
-
-    fn eyebrow_center(&mut self, y: f32, text: &str) {
-        let (face, color) = (self.t.label, self.label_color());
-        let text =
-            if self.t.style == Style::Terminal { format!("# {}", text.to_lowercase()) } else { text.to_string() };
-        self.svg.text(W / 2.0, y, face, 30.0, color, Anchor::Middle, &text);
     }
 
     fn label_color(&self) -> &'static str {
@@ -120,11 +127,13 @@ impl Ctx<'_> {
         }
     }
 
-    /// A rounded panel behind grouped content.
+    /// Sets grouped content apart: a hard-shadow box on the poster, rules
+    /// above and below in the paper, a pane in the terminal, an accent bar in neon.
     fn panel(&mut self, x: f32, y: f32, w: f32, h: f32) {
         match self.t.style {
             Style::Paper => {
-                self.svg.stroke_rect(x, y, w, h, 0.0, self.p.fg, 2.0, 1.0);
+                self.svg.line(x, y, x + w, y, self.p.fg, 3.0, 1.0);
+                self.svg.line(x, y + h, x + w, y + h, self.p.fg, 1.0, 1.0);
             }
             Style::Terminal => {
                 self.svg.rect(x, y, w, h, 6.0, self.p.surface, 0.9);
@@ -136,8 +145,7 @@ impl Ctx<'_> {
                 self.svg.stroke_rect(x, y, w, h, 0.0, self.p.fg, 4.0, 1.0);
             }
             Style::Neon => {
-                self.svg.rect(x, y, w, h, 32.0, self.p.surface, 0.75);
-                self.svg.stroke_rect(x, y, w, h, 32.0, self.p.fg, 1.5, 0.12);
+                self.svg.rect(x, y, 6.0, h, 3.0, self.p.accent, 1.0);
             }
         }
     }
@@ -153,9 +161,15 @@ impl Ctx<'_> {
     }
 }
 
-/// A small rounded tag in the second accent color. Shared with the summary.
+/// A small tag in the second accent color: a square block on the poster, a
+/// rounded tag in the paper and the terminal, bare colored text in neon.
+/// Shared with the summary.
 pub(crate) fn pill(svg: &mut Svg, t: &Theme, p: Palette, x: f32, cy: f32, text: &str, size: f32) -> f32 {
     let face = t.label;
+    if t.style == Style::Neon {
+        let size = size * 1.2;
+        return svg.text(x, cy + face.font.cap_height(size) / 2.0, face, size, p.accent2, Anchor::Start, text);
+    }
     let (pad, h) = (size * 0.8, size * 1.9);
     let width = face.measure(text, size) + 2.0 * pad;
     let poster = t.style == Style::Poster;
@@ -864,7 +878,6 @@ fn archetype(c: &mut Ctx) {
     c.eyebrow_center(430.0, &format!("Your {} archetype", w.year));
     let (cx, cy) = (W / 2.0, 720.0);
     let accent = c.p.accent;
-    let on = c.p.on_accent;
     match c.t.style {
         Style::Poster => {
             c.svg.rect(cx - 200.0 + 14.0, cy - 200.0 + 14.0, 400.0, 400.0, 0.0, c.p.fg, 1.0);
@@ -872,10 +885,10 @@ fn archetype(c: &mut Ctx) {
             c.svg.stroke_rect(cx - 200.0, cy - 200.0, 400.0, 400.0, 0.0, c.p.fg, 5.0, 1.0);
         }
         Style::Paper => {
-            c.svg.circle(cx, cy, 210.0, accent, 1.0);
+            // An engraved seal: two rules and the emblem in ink, no fill.
             c.svg.push(format!(
-                r#"<circle cx="{cx}" cy="{cy}" r="228" fill="none" stroke="{}" stroke-width="2"/>"#,
-                c.p.fg
+                r#"<circle cx="{cx}" cy="{cy}" r="214" fill="none" stroke="{fg}" stroke-width="3"/><circle cx="{cx}" cy="{cy}" r="198" fill="none" stroke="{fg}" stroke-width="1"/>"#,
+                fg = c.p.fg
             ));
         }
         Style::Terminal => {
@@ -884,16 +897,17 @@ fn archetype(c: &mut Ctx) {
             c.svg.def(format!(r#"<filter id="{id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>"#));
             c.svg.push(format!(r#"<g filter="url(#{id})">{}</g>"#, icons::archetype(a.id, cx, cy, 220.0, accent)));
         }
-        Style::Neon => {
-            let g = c.svg.id("halo");
-            c.svg.def(format!(r#"<radialGradient id="{g}"><stop offset="0.55" stop-color="{accent}" stop-opacity="0.5"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>"#));
-            c.svg.circle(cx, cy, 300.0, &format!("url(#{g})"), 1.0);
-            c.svg.circle(cx, cy, 200.0, accent, 1.0);
-        }
+        // The emblem alone, large, in the slide's light.
+        Style::Neon => {}
     }
-    if c.t.style != Style::Terminal {
-        let icon_color = if c.t.style == Style::Poster { c.p.on_accent } else { on };
-        c.svg.push(icons::archetype(a.id, cx, cy, 210.0, icon_color));
+    let emblem = match c.t.style {
+        Style::Poster => Some((210.0, c.p.on_accent)),
+        Style::Paper => Some((230.0, accent)),
+        Style::Neon => Some((340.0, accent)),
+        Style::Terminal => None,
+    };
+    if let Some((size, color)) = emblem {
+        c.svg.push(icons::archetype(a.id, cx, cy, size, color));
     }
 
     // The title, up to two lines, centered.
@@ -930,7 +944,10 @@ fn archetype(c: &mut Ctx) {
     let top = y + 70.0;
     let reason_lines = c.t.body.wrap(&a.reason, 36.0, CONTENT_W - 96.0, 3);
     let box_h = 70.0 + reason_lines.len() as f32 * 48.0;
-    c.panel(MARGIN, top, CONTENT_W, box_h);
+    // Neon's accent bar marks left-aligned groups; this one is centered.
+    if c.t.style != Style::Neon {
+        c.panel(MARGIN, top, CONTENT_W, box_h);
+    }
     for (i, line) in reason_lines.iter().enumerate() {
         c.svg.text(W / 2.0, top + 70.0 + i as f32 * 48.0, c.t.body, 36.0, fg, Anchor::Middle, line);
     }

@@ -80,7 +80,7 @@ pub fn slide_svg(w: &Wrapped, kind: SlideKind, index: usize, total: usize, opts:
     let p = opts.theme.palette(color_slot);
     let mut canvas = svg::Svg::new(theme::W, theme::H);
     theme::title(&mut canvas, &format!("devwrapped {} — {}", w.year, kind.title()));
-    theme::background(&mut canvas, opts.theme, p, color_slot);
+    theme::background(&mut canvas, opts.theme, p, &w.calendar.days);
     theme::frame(
         &mut canvas,
         opts.theme,

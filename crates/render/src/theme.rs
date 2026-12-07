@@ -107,11 +107,11 @@ static THEMES: &[Theme] = &[
     Theme {
         id: "neon",
         name: "Neon",
-        description: "Dark glow, one electric color per slide",
+        description: "Black, with every day of your year as a point of light",
         style: Style::Neon,
         display: Face::new(Font::GroteskBold).tracking(-0.04),
         body: Face::new(Font::GroteskMedium),
-        label: Face::new(Font::MonoBold).upper().tracking(0.12),
+        label: Face::new(Font::GroteskMedium),
         mono: Face::new(Font::MonoRegular),
         display_scale: 1.0,
         palettes: &[
@@ -200,30 +200,13 @@ pub const H: f32 = 1920.0;
 pub const MARGIN: f32 = 96.0;
 pub const CONTENT_W: f32 = W - 2.0 * MARGIN;
 
-/// Paint the background for a card of `w × h`.
-pub fn background(svg: &mut Svg, theme: &Theme, p: Palette, seed: usize) {
+/// Paint the background for a card of `w × h`. `days` holds the commits
+/// per day of the year; the neon theme draws them.
+pub fn background(svg: &mut Svg, theme: &Theme, p: Palette, days: &[u32]) {
     let (w, h) = (svg.width, svg.height);
     svg.rect(0.0, 0.0, w, h, 0.0, p.bg, 1.0);
     match theme.style {
-        Style::Neon => {
-            // Two soft glows, placed differently per slide so a carousel feels alive.
-            let spots = [(0.85, 0.12, 0.10, 0.92), (0.15, 0.10, 0.90, 0.88), (0.80, 0.55, 0.05, 0.95)];
-            let (ax, ay, bx, by) = spots[seed % spots.len()];
-            let g1 = svg.id("glow");
-            let g2 = svg.id("glow");
-            svg.def(format!(
-                r#"<radialGradient id="{g1}"><stop offset="0" stop-color="{a}" stop-opacity="0.55"/><stop offset="0.45" stop-color="{a}" stop-opacity="0.18"/><stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient>
-<radialGradient id="{g2}"><stop offset="0" stop-color="{b}" stop-opacity="0.30"/><stop offset="1" stop-color="{b}" stop-opacity="0"/></radialGradient>"#,
-                a = p.accent,
-                b = p.accent2
-            ));
-            // Grain under the glows: same look, and far cheaper to composite.
-            grain(svg, 0.09);
-            let r1 = w.max(h) * 0.55;
-            let r2 = w.max(h) * 0.42;
-            svg.push(format!(r#"<circle cx="{:.0}" cy="{:.0}" r="{r1:.0}" fill="url(#{g1})"/>"#, ax * w, ay * h));
-            svg.push(format!(r#"<circle cx="{:.0}" cy="{:.0}" r="{r2:.0}" fill="url(#{g2})"/>"#, bx * w, by * h));
-        }
+        Style::Neon => day_field(svg, p, days),
         Style::Paper => {
             grain(svg, 0.10);
             svg.stroke_rect(36.0, 36.0, w - 72.0, h - 72.0, 0.0, p.fg, 2.0, 0.85);
@@ -256,6 +239,41 @@ pub fn background(svg: &mut Svg, theme: &Theme, p: Palette, seed: usize) {
             grain(svg, 0.09);
         }
     }
+}
+
+/// Every day of the year as one dot, January top left, December bottom right.
+/// Busy days are bigger and lit in the accent color. The field is dimmed
+/// behind the content so text stays readable, and shows at the edges.
+fn day_field(svg: &mut Svg, p: Palette, days: &[u32]) {
+    let (w, h) = (svg.width, svg.height);
+    let n = days.len().max(1);
+    // Square cells: pick the column count from the card's aspect ratio.
+    let cols = ((n as f32 * w / h).sqrt().ceil() as usize).max(1);
+    let rows = n.div_ceil(cols);
+    let (pitch_x, pitch_y) = (w / cols as f32, h / rows as f32);
+    let max = days.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let reach = pitch_x.min(pitch_y) * 0.10;
+    let mut dots = String::new();
+    for (i, &count) in days.iter().enumerate() {
+        let cx = (i % cols) as f32 * pitch_x + pitch_x / 2.0;
+        let cy = (i / cols) as f32 * pitch_y + pitch_y / 2.0;
+        let (r, fill, opacity) = if count == 0 {
+            (1.8, p.fg, 0.10)
+        } else {
+            let level = (count as f32 / max).sqrt();
+            (2.5 + reach * level, p.accent, 0.30 + 0.45 * level)
+        };
+        dots.push_str(&format!(
+            r#"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{fill}" fill-opacity="{opacity:.2}"/>"#
+        ));
+    }
+    svg.push(dots);
+    let veil = svg.id("veil");
+    svg.def(format!(
+        r#"<linearGradient id="{veil}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{bg}" stop-opacity="0.35"/><stop offset="0.16" stop-color="{bg}" stop-opacity="0.85"/><stop offset="0.86" stop-color="{bg}" stop-opacity="0.85"/><stop offset="1" stop-color="{bg}" stop-opacity="0.45"/></linearGradient>"#,
+        bg = p.bg
+    ));
+    svg.push(format!(r#"<rect width="{w}" height="{h}" fill="url(#{veil})"/>"#));
 }
 
 /// Film grain. The noise is computed once on a small seamless tile and

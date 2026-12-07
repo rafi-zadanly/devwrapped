@@ -40,7 +40,7 @@ pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape)
     let p = t.palette(0);
     let mut svg = Svg::new(width, height);
     theme::title(&mut svg, &format!("devwrapped {} summary", w.year));
-    theme::background(&mut svg, t, p, 1);
+    theme::background(&mut svg, t, p, &w.calendar.days);
     let mut card = Card { svg, t, p, w };
     match shape {
         Shape::Portrait => portrait(&mut card, footer),

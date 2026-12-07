@@ -6,11 +6,13 @@
 
 pub mod archetype;
 pub mod date;
+pub mod demo;
 pub mod discover;
 pub mod lang;
 pub mod metrics;
 pub mod model;
 pub mod scan;
+pub mod slides;
 pub mod text;
 
 #[cfg(test)]
@@ -18,3 +20,4 @@ mod testing;
 
 pub use date::Date;
 pub use model::Wrapped;
+pub use slides::SlideKind;

@@ -11,6 +11,7 @@ pub mod discover;
 pub mod lang;
 pub mod metrics;
 pub mod model;
+pub mod privacy;
 pub mod scan;
 pub mod slides;
 pub mod text;

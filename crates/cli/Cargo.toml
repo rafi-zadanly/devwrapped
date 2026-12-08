@@ -1,6 +1,6 @@
 [package]
 name = "gitreel"
-description = "Your year in git, as shareable story cards. Local only, no login."
+description = "Your year in git, as shareable story cards. Local by default, no login."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

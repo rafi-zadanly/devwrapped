@@ -42,7 +42,8 @@ pub fn can_ask() -> bool {
 
 pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
     let ui = ColorfulTheme::default();
-    preview::status("A few questions, then your cards. Nothing leaves this computer.\n");
+    let privacy = if scan.github { "Only --github goes online." } else { "Nothing leaves this computer." };
+    preview::status(&format!("A few questions, then your cards. {privacy}\n"));
 
     let mut scan = scan.clone();
     let mut year = year;

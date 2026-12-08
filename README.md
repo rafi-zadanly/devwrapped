@@ -8,7 +8,7 @@
 
 One command reads the git history on your machine and turns your year into
 vertical slides: your 2 a.m. commits, the word you typed 300 times, the streak
-you never broke. Local only. No login, no token, no upload.
+you never broke. Local by default. No login, no token, no upload.
 
 ![Five gitreel story cards in different themes](docs/assets/hero.jpg)
 
@@ -154,6 +154,7 @@ gitreel                              # guided: asks folder, year, themes, privac
 gitreel --root ~/code --year 2026    # pick the folder and the year
 gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
+gitreel --github                     # also read repos that are only on GitHub
 
 gitreel export                       # PNGs in ./gitreel-<year>
 gitreel export --out ~/Desktop/cards --theme poster
@@ -184,9 +185,32 @@ folders deep. It skips hidden folders and `node_modules`, `target`, `vendor`,
 `dist`, `build` and similar; add more with `--skip`. Run it inside a repo and
 it scans just that repo.
 
+### Repos that are only on GitHub
+
+A repo you deleted from your laptop still has your year in it. `--github`
+finds them through the [GitHub CLI](https://cli.github.com):
+
+1. It checks that `gh` is installed and logged in. At a terminal it offers to
+   run `gh auth login` for you.
+2. It lists the repos you have access to that were pushed during the year, plus
+   the repos GitHub credits your commits to, and leaves out the ones already
+   on this machine (matched by their GitHub remote).
+3. It shows the list and the download size and asks before downloading.
+4. It clones them as bare repos into `~/.cache/gitreel/github`
+   (`$XDG_CACHE_HOME` or `%LOCALAPPDATA%` when set) and scans them like local
+   repos. The next run only fetches what changed. Delete the folder to remove
+   them.
+
+gitreel never sees your token: `gh` lists the repos and answers git's
+credential questions. Your GitHub noreply addresses count as your email, so
+commits made on github.com are yours too. Commits still count once, even when
+a repo is both on disk and on GitHub.
+
 ## Privacy
 
-Nothing leaves your machine. Cards contain private details only when you say so.
+Nothing leaves your machine. Cards contain private details only when you say
+so. The only network access is `--github`, which downloads your own repos from
+GitHub and uploads nothing.
 
 1. **Preview first.** The terminal preview shows everything. Images come later.
 2. **Slide-by-slide consent.** When a slide would show a repo name, a file

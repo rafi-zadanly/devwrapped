@@ -1,6 +1,7 @@
 //! `gitreel`: your year in git, as shareable story cards.
 
 mod export;
+mod github;
 mod interview;
 mod preview;
 
@@ -17,12 +18,13 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
 #[command(
     name = "gitreel",
     version,
-    about = "Your year in git, as shareable story cards. 100% local.",
+    about = "Your year in git, as shareable story cards. Local by default.",
     long_about = "Reads the git history of repos on this machine and turns your year into \
                   vertical story slides. Nothing leaves your computer: no network, no account, \
-                  no telemetry. Run without a subcommand to preview in the terminal; in an \
+                  no telemetry. Only --github goes online, to download your GitHub repos through \
+                  the GitHub CLI. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code --year 2026\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -72,6 +74,10 @@ struct ScanArgs {
     /// Skip line counting for a faster scan (no line counts or language slide).
     #[arg(long, global = true)]
     fast: bool,
+    /// Also download and read your GitHub repos that are not on this machine.
+    /// Uses your `gh` login; the clones are cached on this machine.
+    #[arg(long, global = true)]
+    github: bool,
 }
 
 #[derive(Args, Clone)]
@@ -184,7 +190,13 @@ fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration
     let started = Instant::now();
     let root = args.root.canonicalize().with_context(|| format!("cannot open {}", args.root.display()))?;
     let opts = discover::DiscoverOptions { max_depth: args.depth, skip: args.skip.clone() };
-    let repos = discover::find_repos(&root, &opts);
+    let mut repos = discover::find_repos(&root, &opts);
+    let mut emails = args.emails.clone();
+    if args.github {
+        let extra = github::fetch(year, &repos, interview::can_ask())?;
+        repos.extend(extra.repos);
+        emails.extend(extra.emails);
+    }
     if repos.is_empty() {
         bail!(
             "no git repos found in {} (searched {} levels deep). Try --root ~/code or --depth 6",
@@ -193,8 +205,7 @@ fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration
         );
     }
     preview::status(&format!("Scanning {} repo{} for {year}…", repos.len(), if repos.len() == 1 { "" } else { "s" }));
-    let result =
-        scan::scan(&repos, &scan::ScanOptions { year, extra_emails: args.emails.clone(), skip_diffs: args.fast })?;
+    let result = scan::scan(&repos, &scan::ScanOptions { year, extra_emails: emails, skip_diffs: args.fast })?;
     let w = metrics::compute(&result, Date::today_utc());
     if w.totals.commits == 0 {
         let who = if w.identity.emails.is_empty() { "you".to_string() } else { w.identity.emails.join(", ") };

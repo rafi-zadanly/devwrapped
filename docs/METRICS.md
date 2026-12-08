@@ -118,7 +118,10 @@ journey compares the top language of the first and last quarter that have data.
 
 - **Co-authors**: names in `Co-authored-by:` trailers of your commits.
 - **Same repos**: other people's non-merge commits in the same year, in repos
-  where you committed at least once.
+  where you did real work: **5 commits or more**, or **20% or more** of the
+  year's commits there. Only their commits between your first and last commit
+  in that repo count. A pull request to someone else's project therefore does
+  not make its maintainers your teammates.
 
 Bots and coding agents (`[bot]`, dependabot, renovate, Claude, Copilot,
 Codex, Devin, Aider, …) are not collaborators and are left out.

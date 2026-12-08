@@ -58,8 +58,8 @@ struct RepoScan {
     previous: Vec<CommitRecord>,
     /// Commit ids that carry a tag.
     tagged: Vec<String>,
-    /// Other people's commits in the year: (commit id, author name).
-    others: Vec<(String, String)>,
+    /// Other people's commits in the year: (commit id, author name, timestamp).
+    others: Vec<(String, String, i64)>,
     /// Emails used under the user's name that are not in the identity set.
     my_name_other_emails: HashMap<String, u32>,
     shallow: bool,
@@ -189,7 +189,7 @@ fn scan_repo(
             if me.shares_my_name(&name) {
                 *out.my_name_other_emails.entry(email.trim().to_lowercase()).or_default() += 1;
             } else {
-                out.others.push((id, name));
+                out.others.push((id, name, time.seconds));
             }
             continue;
         }
@@ -260,6 +260,29 @@ fn count_lines(
     Ok(())
 }
 
+/// A repo where the user made fewer commits than this, and less than
+/// [`MIN_SHARED_SHARE`] of the year's commits, is a drive-by contribution
+/// (a pull request to someone else's project), not a team.
+const MIN_SHARED_COMMITS: usize = 5;
+const MIN_SHARED_SHARE: f64 = 0.2;
+
+/// Other people's commits that count as working next to the user: only in
+/// repos where the user did real work, and only between the user's first and
+/// last commit there.
+fn shared_work(mine: &[CommitRecord], others: &[(String, String, i64)]) -> Vec<(String, String)> {
+    let share = mine.len() as f64 / (mine.len() + others.len()).max(1) as f64;
+    if mine.is_empty() || (mine.len() < MIN_SHARED_COMMITS && share < MIN_SHARED_SHARE) {
+        return Vec::new();
+    }
+    let first = mine.iter().map(|c| c.timestamp).min().unwrap_or_default();
+    let last = mine.iter().map(|c| c.timestamp).max().unwrap_or_default();
+    others
+        .iter()
+        .filter(|(_, _, t)| (first..=last).contains(t))
+        .map(|(id, name, _)| (id.clone(), name.clone()))
+        .collect()
+}
+
 fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> ScanResult {
     let mut seen = HashSet::new();
     let mut commits = Vec::new();
@@ -285,7 +308,7 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> S
         for (email, n) in scan.my_name_other_emails {
             *other_emails.entry(email).or_default() += n;
         }
-        let mine_here = scan.commits.len();
+        let teammates_here = shared_work(&scan.commits, &scan.others);
         let my_ids: HashSet<&str> = scan.commits.iter().map(|c| c.id.as_str()).collect();
         for id in scan.tagged.iter().filter(|id| my_ids.contains(id.as_str())) {
             tagged.insert(id.clone());
@@ -293,11 +316,9 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> S
         // Forks and duplicate clones share commit ids; count each commit once.
         commits.extend(scan.commits.into_iter().filter(|c| seen.insert(c.id.clone())));
         previous.extend(scan.previous.into_iter().filter(|c| seen.insert(c.id.clone())));
-        if mine_here > 0 {
-            for (id, name) in scan.others {
-                if seen_others.insert(id) {
-                    *teammates.entry(name).or_default() += 1;
-                }
+        for (id, name) in teammates_here {
+            if seen_others.insert(id) {
+                *teammates.entry(name).or_default() += 1;
             }
         }
     }

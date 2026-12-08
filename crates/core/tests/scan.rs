@@ -139,3 +139,26 @@ fn reports_missing_repos() {
     let repos = find_repos(tmp.path(), &DiscoverOptions::default());
     assert!(scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).is_err());
 }
+
+#[test]
+fn a_pull_request_to_someone_elses_project_is_not_a_team() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = tmp.path().join("fork");
+    std::fs::create_dir_all(&a).unwrap();
+    git(&a, &["init", "-q", "-b", "main"], &[]);
+    git(&a, &["config", "user.email", ME], &[]);
+    git(&a, &["config", "commit.gpgsign", "false"], &[]);
+    let maintainer = ("lead@example.com", "Project Lead");
+    for day in 1..=20 {
+        let date = format!("2026-03-{day:02}T10:00:00+00:00");
+        commit(&a, "lib.rs", &lines(day), "upstream work", &date, maintainer.0, maintainer.1);
+    }
+    commit(&a, "fix.rs", &lines(2), "fix: typo", "2026-04-01T10:00:00+00:00", ME, "Me");
+    commit(&a, "fix.rs", &lines(3), "fix: review", "2026-04-02T10:00:00+00:00", ME, "Me");
+
+    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
+    let w = metrics::compute(&result, Date::new(2026, 12, 31));
+    assert_eq!(w.totals.commits, 2);
+    assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
+}

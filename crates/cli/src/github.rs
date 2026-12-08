@@ -53,7 +53,11 @@ pub fn fetch(year: i32, local: &[FoundRepo], ask: bool) -> Result<Extra> {
     let more = names.len().saturating_sub(8);
     let more = if more > 0 { format!(" and {more} more") } else { String::new() };
     preview::status(&format!("{} repos are only on GitHub: {shown}{more}.", names.len()));
-    let prompt = format!("Download them (about {mb} MB) to {}?", cache.display());
+    let place = match std::env::home_dir().and_then(|home| cache.strip_prefix(home).ok().map(Path::to_path_buf)) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => cache.display().to_string(),
+    };
+    let prompt = format!("Download them (about {mb} MB) to {place}?");
     if ask && !Confirm::with_theme(&ColorfulTheme::default()).with_prompt(prompt).default(true).interact()? {
         return Ok(Extra { repos: Vec::new(), emails });
     }

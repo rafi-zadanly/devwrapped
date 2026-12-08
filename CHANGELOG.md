@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- `gitreel update` installs the latest release into the folder gitreel is
+  in, with the same checksum check as the install script. It does nothing
+  when you are already up to date.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -124,7 +132,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.0...v0.3.1

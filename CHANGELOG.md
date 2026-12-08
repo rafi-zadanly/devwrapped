@@ -6,6 +6,27 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+### Added
+
+- The first slide shows your first and last commit of the year.
+- The time habits slide shows your share of weekend commits.
+- The archetype slide compares active days, longest streak and active repos
+  with last year.
+- The summary cards say what the year strip is.
+
+### Changed
+
+- Fewer, fuller slides: 11 instead of 13. The month-by-month slide moved into
+  the heatmap (biggest month and longest break), and the deleted-vs-written
+  slide merged with big moments into **Write, delete, repeat** (slide id
+  `moments`). The slide ids `rhythm` and `churn` are gone from `--slides`.
+- Numbers no longer repeat across slides, such as the commit rate and the
+  active-day count.
+- The collaborators slide lists people from your repos when you have only one
+  or two co-authors.
+
 ## [0.2.0] - 2026-12-07
 
 ### Changed
@@ -53,6 +74,7 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/rafi-zadanly/gitreel/releases/tag/v0.1.0

@@ -18,7 +18,8 @@ A commit counts when **all** of these are true:
    scanned repo (global, plus repo-local), plus every `--email` you pass.
    Matching ignores case.
 4. Its **author date**, in the time zone recorded in the commit, falls in the
-   chosen year.
+   chosen period: the year, or the month (`--month`) or quarter (`--quarter`).
+   Everything below says "year"; with a month or quarter, read that instead.
 
 Each commit id counts once, even when the same commit sits in several clones or
 forks.
@@ -131,15 +132,16 @@ Codex, Devin, Aider, …) are not collaborators and are left out.
 
 ## Compared to last year
 
-The scan also reads your commits from the year before, with the same rules but
-without line counts. The commits slide and the summary show the change in
+The scan also reads your commits from the year before (or the month or
+quarter before), with the same rules but without line counts. The commits slide and the summary show the change in
 commit count, such as `+38% vs 2025`. The archetype slide adds the change in
 active days, longest streak and active repos. There is no comparison when the
 year before has no commits.
 
 ## Biggest month and longest break
 
-- **Biggest month**: most commits; ties go to the earlier month.
+- **Biggest month**: most commits; ties go to the earlier month. Not shown
+  for a single month.
 - **The comeback**: the longest gap between two active days, shown only when it
   is **14 days or more**. "Back on" is the first active day after the gap, and
   the first-week count covers that day and the 6 days after it.
@@ -212,7 +214,7 @@ messages) so they can be tuned with real data.
 active days, longest streak, lines written, active repos, peak hour, the
 after-10-pm and weekend shares, top language and archetype. No repo names,
 commit messages, emails or dates. `gitreel versus FILE` compares it with your
-own year; both must be for the same year.
+own year; both must be for the same year, or the same month or quarter.
 
 Five numbers are contests: **commits, active days, lines written, longest
 streak and repos**. The higher number wins; equal numbers are a draw. Lines

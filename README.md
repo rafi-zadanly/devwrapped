@@ -12,6 +12,8 @@ you never broke. Local by default. No login, no token, no upload.
 
 ![Five gitreel story cards in different themes](docs/assets/hero.jpg)
 
+<p align="center"><img src="docs/assets/demo.gif" width="300" alt="An animated gitreel story, one slide per theme"></p>
+
 ## Install
 
 **macOS and Linux**
@@ -76,6 +78,7 @@ To uninstall, delete the `gitreel` binary.
 gitreel                        # a few questions, a preview, then your cards
 gitreel demo --theme all       # try every theme with made-up data first
 gitreel export --root ~/code   # or skip the questions: write 1080×1920 PNG cards
+gitreel export --video         # plus story.mp4 for Reels, Stories and TikTok
 ```
 
 ## Why
@@ -111,7 +114,10 @@ that story, one moment per slide.
 
 Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link
-previews. Add `--gif` for an animated story you can drop in a chat.
+previews. Add `--gif` for an animated story you can drop in a chat, and
+`--video` for `story.mp4`: 1080×1920 H.264, each slide for 2.5 seconds with a
+crossfade, ready for Reels, Stories and TikTok. The video is encoded by
+gitreel itself, so you need no ffmpeg.
 
 <img src="docs/assets/summary.jpg" width="320" alt="Portrait summary card"> <img src="docs/assets/summary-wide.jpg" width="480" alt="Wide summary card">
 
@@ -148,14 +154,17 @@ gitreel export --theme all
 ## Usage
 
 In a terminal, plain `gitreel` is a short interview: which folder, which
-year, other emails you commit with. It shows the preview, then asks for
-themes, how to handle private details, your handle, a GIF and where to save,
-and finishes with the slide picker. Any flag you pass (`--root`, `--year`,
-`--email`) skips its question. Piped or with `--json`, it only prints.
+year (and whether the whole year, a quarter or a month), other emails you
+commit with. It shows the preview, then asks for themes, how to handle
+private details, your handle, a GIF, a video and where to save, and finishes
+with the slide picker. Any flag you pass (`--root`, `--year`, `--month`,
+`--quarter`, `--email`) skips its question. Piped or with `--json`, it only prints.
 
 ```bash
 gitreel                              # guided: asks folders, year, GitHub/GitLab, themes, privacy
 gitreel --root ~/code,~/work --year 2026  # pick the folders and the year
+gitreel --month 2026-11              # just one month (or --month 11 for this year's)
+gitreel --quarter 2026-Q4            # just one quarter (or --quarter Q4)
 gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
 gitreel --github                     # also read repos that are only on GitHub
@@ -167,6 +176,7 @@ gitreel export --out ~/Desktop/cards --theme poster
 gitreel export --format svg          # vector files with text as outlines
 gitreel export --slides commits,heatmap,archetype
 gitreel export --handle @you --gif   # your handle on every card, plus story.gif
+gitreel export --video               # plus story.mp4, no ffmpeg needed
 gitreel export --mask-names          # repos as z•••o, people as initials
 gitreel export --redact              # safe for work repos
 
@@ -182,6 +192,11 @@ gitreel update                       # install the latest release
 ```
 
 Without `--year`, gitreel wraps the current year, or last year during January.
+With `--month` or `--quarter`, every slide covers just that stretch and
+compares it with the month or quarter before; the cards go to
+`./gitreel-2026-11` or `./gitreel-2026-q4`. `share`, `versus`, `badge` and
+`team` take the same flags, and `versus` only compares files for the same
+period.
 
 ### Who is "you"?
 

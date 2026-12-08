@@ -79,7 +79,8 @@ at every `match` on `Style`: the background and frame in `theme.rs`, and the
 kicker, panel, tag and archetype emblem in `slides/mod.rs` and `summary.rs`.
 Give the theme its own answer for each instead of copying another one. Run
 `cargo run --release -p gitreel-render --example gallery -- out <theme-id>`
-and check every card with long names, redacted data and tiny years.
+and check every card with long names, redacted data and tiny years. Without a
+theme id, the gallery also writes `demo.gif`, the README's animated story.
 
 ## Tuning archetypes
 

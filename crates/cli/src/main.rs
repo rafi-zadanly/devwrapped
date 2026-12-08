@@ -14,7 +14,7 @@ use anyhow::{Context, Result, bail};
 use clap::parser::ValueSource;
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use gitreel_core::model::Wrapped;
-use gitreel_core::{Date, demo, discover, metrics, scan};
+use gitreel_core::{Date, Period, demo, discover, metrics, scan};
 
 #[derive(Parser)]
 #[command(
@@ -26,7 +26,7 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
                   no telemetry. Only --github, --gitlab and `update` go online: the first two download your \
                   repos through the GitHub or GitLab CLI, the last the latest gitreel release. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel --gitlab=git.corp.com   also read repos on your GitLab (needs glab; repeat for more hosts)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel versus friend.json      compare your year with a friend's `gitreel share` file\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --month 2026-11         just one month (or --quarter 2026-Q4)\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel --gitlab=git.corp.com   also read repos on your GitLab (needs glab; repeat for more hosts)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --video          plus story.mp4 for Reels and TikTok\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel versus friend.json      compare your year with a friend's `gitreel share` file\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -121,6 +121,12 @@ struct ScanArgs {
     /// Year to wrap. Defaults to this year (last year during January).
     #[arg(long, global = true)]
     year: Option<i32>,
+    /// Wrap one month instead of a year: 2026-11, or 11 for a month of --year.
+    #[arg(long, global = true, value_name = "MONTH", conflicts_with = "quarter")]
+    month: Option<String>,
+    /// Wrap one quarter instead of a year: 2026-Q4, or Q4 for a quarter of --year.
+    #[arg(long, global = true, value_name = "QUARTER")]
+    quarter: Option<String>,
     /// Another email you commit with. Repeat for more.
     #[arg(long = "email", short = 'e', global = true, value_name = "EMAIL")]
     emails: Vec<String>,
@@ -173,6 +179,9 @@ pub struct ExportArgs {
     /// Also write story.gif, an animated story of the chosen slides.
     #[arg(long)]
     gif: bool,
+    /// Also write story.mp4, the slides as a video for Reels, Stories and TikTok.
+    #[arg(long)]
+    video: bool,
     /// Your handle, such as @ada, shown in the footer of every card.
     #[arg(long, value_name = "HANDLE")]
     handle: Option<String>,
@@ -224,15 +233,19 @@ fn main() {
 fn run() -> Result<()> {
     let matches = Cli::command().get_matches();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|err| err.exit());
-    let year = cli.scan.year.unwrap_or_else(default_year);
+    let period = period(&cli.scan)?;
     match cli.command {
         None if !cli.json && interview::can_ask() => {
             let typed = |id: &str| matches.value_source(id) == Some(ValueSource::CommandLine);
-            let given = interview::Given { root: typed("root"), year: typed("year"), emails: typed("emails") };
-            interview::run(&cli.scan, year, given)?;
+            let given = interview::Given {
+                root: typed("root"),
+                year: typed("year") || typed("month") || typed("quarter"),
+                emails: typed("emails"),
+            };
+            interview::run(&cli.scan, period, given)?;
         }
         None => {
-            let (w, elapsed) = scan_year(&cli.scan, year)?;
+            let (w, elapsed) = scan_year(&cli.scan, period)?;
             if cli.json {
                 println!("{}", serde_json::to_string_pretty(&w)?);
             } else {
@@ -240,11 +253,12 @@ fn run() -> Result<()> {
             }
         }
         Some(Command::Export(args)) => {
-            let (w, _) = scan_year(&cli.scan, year)?;
+            let (w, _) = scan_year(&cli.scan, period)?;
             export::run(&w, &args)?;
         }
         Some(Command::Demo { export, preview: only_preview }) => {
-            let w = metrics::compute(&demo::sample_scan(year), Date::last_of_year(year));
+            let scan = gitreel_core::model::ScanResult { period, ..demo::sample_scan(period.year_number()) };
+            let w = metrics::compute(&scan, period.end);
             if cli.json {
                 println!("{}", serde_json::to_string_pretty(&w)?);
             } else if only_preview {
@@ -256,24 +270,25 @@ fn run() -> Result<()> {
         Some(Command::Themes) => preview::themes(),
         Some(Command::Archetypes) => preview::archetypes(),
         Some(Command::Share { name, out }) => {
-            let (w, _) = scan_year(&cli.scan, year)?;
+            let (w, _) = scan_year(&cli.scan, period)?;
             social::share(&w, name.as_deref(), out.as_deref())?;
         }
         Some(Command::Versus { file, name, card }) => {
-            let (w, _) = scan_year(&cli.scan, year)?;
+            let (w, _) = scan_year(&cli.scan, period)?;
             social::versus(&w, &file, name.as_deref(), &card)?;
         }
         Some(Command::Badge { card }) => {
-            let (w, _) = scan_year(&cli.scan, year)?;
+            let (w, _) = scan_year(&cli.scan, period)?;
             social::badge(&w, &card)?;
         }
         Some(Command::Team { card, mask_names, show_private, yes }) => {
-            let result = scan_repos(&cli.scan, year, true)?;
+            let result = scan_repos(&cli.scan, period, true)?;
+            let when = period.label();
             let Some(team) = gitreel_core::team::build(result, Date::today_utc()) else {
-                bail!("found no commits in {year} in these repos. Try another --year or --root");
+                bail!("found no commits in {when} in these repos. Try another --year or --root");
             };
             if team.members.len() < 2 {
-                bail!("only one person committed in {year} here; run gitreel team in a repo you share");
+                bail!("only one person committed in {when} here; run gitreel team in a repo you share");
             }
             social::team(team, &card, mask_names, show_private, !yes && interview::can_ask())?;
         }
@@ -282,13 +297,23 @@ fn run() -> Result<()> {
     Ok(())
 }
 
-fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration)> {
+/// `--month` or `--quarter` when given, else the whole `--year`.
+fn period(args: &ScanArgs) -> Result<Period> {
+    let year = args.year.unwrap_or_else(default_year);
+    Ok(match (&args.month, &args.quarter) {
+        (Some(m), _) => Period::parse_month(m, year).map_err(anyhow::Error::msg)?,
+        (_, Some(q)) => Period::parse_quarter(q, year).map_err(anyhow::Error::msg)?,
+        _ => Period::year(year),
+    })
+}
+
+fn scan_year(args: &ScanArgs, period: Period) -> Result<(Wrapped, std::time::Duration)> {
     let started = Instant::now();
-    let result = scan_repos(args, year, false)?;
+    let result = scan_repos(args, period, false)?;
     let w = metrics::compute(&result, Date::today_utc());
     if w.totals.commits == 0 {
         let who = if w.identity.emails.is_empty() { "you".to_string() } else { w.identity.emails.join(", ") };
-        let mut msg = format!("found no commits by {who} in {year}.");
+        let mut msg = format!("found no commits by {who} in {}.", period.label());
         if let Some(hint) = w.warnings.iter().find(|m| m.contains("--email")) {
             msg.push_str(&format!("\n  {hint}"));
         } else {
@@ -300,7 +325,7 @@ fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration
 }
 
 /// Find the repos and scan them: the user's commits, or with `everyone` every author's.
-fn scan_repos(args: &ScanArgs, year: i32, everyone: bool) -> Result<gitreel_core::model::ScanResult> {
+fn scan_repos(args: &ScanArgs, period: Period, everyone: bool) -> Result<gitreel_core::model::ScanResult> {
     let roots = args
         .root
         .iter()
@@ -322,7 +347,7 @@ fn scan_repos(args: &ScanArgs, year: i32, everyone: bool) -> Result<gitreel_core
         }
     }
     for f in &forges {
-        match forge::fetch(f, year, &repos, interview::can_ask()) {
+        match forge::fetch(f, period.year_number(), &repos, interview::can_ask()) {
             Ok(extra) => {
                 repos.extend(extra.repos);
                 emails.extend(extra.emails);
@@ -338,8 +363,9 @@ fn scan_repos(args: &ScanArgs, year: i32, everyone: bool) -> Result<gitreel_core
             args.depth
         );
     }
-    preview::status(&format!("Scanning {} repo{} for {year}…", repos.len(), if repos.len() == 1 { "" } else { "s" }));
-    let opts = scan::ScanOptions { year, extra_emails: emails, skip_diffs: args.fast, everyone };
+    let (n, s) = (repos.len(), if repos.len() == 1 { "" } else { "s" });
+    preview::status(&format!("Scanning {n} repo{s} for {}…", period.label()));
+    let opts = scan::ScanOptions { period, extra_emails: emails, skip_diffs: args.fast, everyone };
     Ok(scan::scan(&repos, &opts)?)
 }
 

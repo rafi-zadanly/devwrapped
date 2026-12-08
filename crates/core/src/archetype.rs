@@ -142,7 +142,7 @@ pub fn fallback() -> Archetype {
         id: "steady-builder",
         name: "The Steady Builder",
         tagline: "Brick by brick, commit by commit.",
-        reason: "Your year had no extremes, just steady progress.".into(),
+        reason: "No extremes, just steady progress.".into(),
         extra_fact: None,
     }
 }

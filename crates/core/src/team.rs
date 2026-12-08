@@ -51,14 +51,14 @@ impl TeamYear {
 pub fn build(mut scan: ScanResult, today: Date) -> Option<TeamYear> {
     scan.commits.retain(|c| !text::is_bot(&c.author));
     scan.previous.retain(|c| !text::is_bot(&c.author));
-    let year = scan.year;
+    let period = scan.period;
 
     let mut groups: HashMap<String, (HashMap<&str, u32>, ScanResult)> = HashMap::new();
-    for c in scan.commits.iter().filter(|c| c.time.date.year == year) {
+    for c in scan.commits.iter().filter(|c| period.contains(c.time.date)) {
         let key = c.author.to_lowercase();
-        let (spellings, part) = groups
-            .entry(key)
-            .or_insert_with(|| (HashMap::new(), ScanResult { year, repos: scan.repos.clone(), ..Default::default() }));
+        let (spellings, part) = groups.entry(key).or_insert_with(|| {
+            (HashMap::new(), ScanResult { period, repos: scan.repos.clone(), ..Default::default() })
+        });
         *spellings.entry(c.author.as_str()).or_default() += 1;
         part.commits.push(c.clone());
     }

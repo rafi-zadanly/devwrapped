@@ -28,8 +28,8 @@ pub(crate) fn versus(c: &mut Ctx, a: &Stats, b: &Stats) {
     let score = format!("{left_won} – {right_won}");
     c.hero(W / 2.0, 740.0, &score, 170.0, CONTENT_W, fg, Anchor::Middle);
     let verdict = match left_won.cmp(&right_won) {
-        std::cmp::Ordering::Greater => format!("{} takes {}.", a.name, a.year),
-        std::cmp::Ordering::Less => format!("{} takes {}.", b.name, b.year),
+        std::cmp::Ordering::Greater => format!("{} takes {}.", a.name, c.w.period.short()),
+        std::cmp::Ordering::Less => format!("{} takes {}.", b.name, c.w.period.short()),
         std::cmp::Ordering::Equal => "A tie. Rematch next year.".into(),
     };
     c.para(W / 2.0, 815.0, &verdict, 36.0, muted, CONTENT_W, 1, Anchor::Middle);
@@ -66,7 +66,7 @@ pub(crate) fn versus(c: &mut Ctx, a: &Stats, b: &Stats) {
 
 pub(crate) fn team(c: &mut Ctx, team: &TeamYear) {
     let w = c.w;
-    c.eyebrow(430.0, &format!("Your team's {}", w.year));
+    c.eyebrow(430.0, &format!("Your team's {}", w.period.label()));
     let hero = c.hero_color();
     let (fg, muted, label) = (c.p.fg, c.p.muted, c.label_color());
     let s = c.hero(MARGIN - 4.0, 640.0, &int(u64::from(w.totals.commits)), 200.0, CONTENT_W, hero, Anchor::Start);

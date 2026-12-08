@@ -7,10 +7,11 @@ use gix::revision::walk::Sorting;
 use gix::traverse::commit::simple::CommitTimeOrder;
 use rayon::prelude::*;
 
-use crate::date::{Date, LocalTime};
+use crate::date::LocalTime;
 use crate::discover::FoundRepo;
 use crate::lang;
 use crate::model::{CommitRecord, Identity, RepoInfo, ScanResult};
+use crate::period::Period;
 use crate::text;
 
 /// Slack around the year boundary, so commits made in far-off time zones are
@@ -19,7 +20,7 @@ const BOUNDARY_SLACK_SECONDS: i64 = 2 * 86_400;
 
 #[derive(Debug, Clone, Default)]
 pub struct ScanOptions {
-    pub year: i32,
+    pub period: Period,
     /// Extra emails that belong to the user, from `--email`.
     pub extra_emails: Vec<String>,
     /// Skip line counting. Faster, but churn and languages stay empty.
@@ -87,8 +88,7 @@ pub fn scan(repos: &[FoundRepo], opts: &ScanOptions) -> Result<ScanResult, ScanE
         return Err(ScanError::NoIdentity);
     }
 
-    // Walk back to the start of the previous year, for the year-over-year comparison.
-    let previous_start = Date::first_of_year(opts.year - 1).days_since_epoch() * 86_400;
+    let previous_start = opts.period.previous().start.days_since_epoch() * 86_400;
     let cutoff = previous_start - BOUNDARY_SLACK_SECONDS;
 
     let scans: Vec<RepoScan> = opened
@@ -101,7 +101,7 @@ pub fn scan(repos: &[FoundRepo], opts: &ScanOptions) -> Result<ScanResult, ScanE
         })
         .collect();
 
-    Ok(merge(repos, scans, opts.year, matcher))
+    Ok(merge(repos, scans, opts.period, matcher))
 }
 
 fn build_matcher(opened: &[Result<gix::ThreadSafeRepository, String>], extra: &[String]) -> Matcher {
@@ -174,8 +174,8 @@ fn scan_repo(
         let Ok(author) = commit.author() else { continue };
         let Ok(time) = author.time() else { continue };
         let local = LocalTime::from_timestamp(time.seconds, time.offset);
-        let this_year = local.date.year == opts.year;
-        if !this_year && local.date.year != opts.year - 1 {
+        let this_year = opts.period.contains(local.date);
+        if !this_year && !opts.period.previous().contains(local.date) {
             continue;
         }
         let resolved = mailmap.resolve_cow(author);
@@ -297,7 +297,7 @@ fn shared_work(scan: &RepoScan) -> Vec<(String, String)> {
         .collect()
 }
 
-fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> ScanResult {
+fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, period: Period, me: Matcher) -> ScanResult {
     let mut seen = HashSet::new();
     let mut commits = Vec::new();
     let mut warnings = Vec::new();
@@ -357,7 +357,7 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> S
     let mut emails: Vec<String> = me.emails.into_iter().collect();
     emails.sort();
     ScanResult {
-        year,
+        period,
         repos: infos,
         commits,
         previous,

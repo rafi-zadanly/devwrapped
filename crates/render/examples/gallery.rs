@@ -1,6 +1,8 @@
 //! Render the demo year in every theme: `cargo run -p gitreel-render --example gallery -- <out-dir> [theme]`
+//!
+//! Also writes `demo.gif`, the README's animated story: each slide in another theme.
 
-use gitreel_core::{Date, demo, metrics, slides};
+use gitreel_core::{Date, SlideKind, demo, metrics, slides};
 use gitreel_render::{RenderOptions, SummaryShape, Theme};
 
 fn main() {
@@ -21,5 +23,26 @@ fn main() {
             let svg = gitreel_render::summary_svg(&w, shape, opts);
             std::fs::write(out.join(format!("{}-{name}.png", theme.id)), gitreel_render::png(&svg).unwrap()).unwrap();
         }
+    }
+
+    if only.is_none() {
+        let story = [
+            (SlideKind::Commits, "poster"),
+            (SlideKind::Heatmap, "neon"),
+            (SlideKind::Words, "paper"),
+            (SlideKind::Habits, "terminal"),
+            (SlideKind::Languages, "poster"),
+            (SlideKind::Archetype, "neon"),
+        ];
+        let svgs: Vec<String> = story
+            .iter()
+            .enumerate()
+            .map(|(i, (kind, theme))| {
+                let opts =
+                    RenderOptions { handle: Some("@demodev"), ..RenderOptions::new(Theme::by_id(theme).unwrap()) };
+                gitreel_render::slide_svg(&w, *kind, i, story.len(), opts)
+            })
+            .collect();
+        std::fs::write(out.join("demo.gif"), gitreel_render::story_gif(&svgs).unwrap()).unwrap();
     }
 }

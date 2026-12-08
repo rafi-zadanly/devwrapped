@@ -50,7 +50,7 @@ fn renders_edge_cases() {
         c
     };
     let scan = ScanResult {
-        year: 2026,
+        period: gitreel_core::Period::year(2026),
         repos: vec![RepoInfo {
             name: "an-extremely-long-repository-name-that-keeps-going-and-going".into(),
             path: "x".into(),
@@ -78,6 +78,24 @@ fn story_gif_loops_through_slides() {
     let (w, h) = (u16::from_le_bytes([gif[6], gif[7]]), u16::from_le_bytes([gif[8], gif[9]]));
     assert_eq!((u32::from(w), u32::from(h)), gitreel_render::GIF_SIZE);
     assert!(gif.windows(11).any(|b| b == b"NETSCAPE2.0"), "loops forever");
+}
+
+#[test]
+fn story_mp4_is_playable_from_the_start() {
+    let w = metrics::compute(&demo::sample_scan(2026), Date::new(2026, 12, 31));
+    let theme = Theme::by_id("poster").unwrap();
+    let svgs: Vec<String> = [SlideKind::Commits, SlideKind::Archetype]
+        .iter()
+        .enumerate()
+        .map(|(i, k)| gitreel_render::slide_svg(&w, *k, i, 2, RenderOptions::new(theme)))
+        .collect();
+    let mp4 = gitreel_render::story_mp4(&svgs).unwrap();
+    assert_eq!(&mp4[4..8], b"ftyp");
+    let at = |kind: &[u8]| mp4.windows(4).position(|b| b == kind).unwrap();
+    assert!(at(b"moov") < at(b"mdat"), "index before data");
+    for kind in [b"avcC", b"colr", b"stss"] {
+        assert!(mp4.windows(4).any(|b| b == kind), "{}", String::from_utf8_lossy(kind));
+    }
 }
 
 #[test]

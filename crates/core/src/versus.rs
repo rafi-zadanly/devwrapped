@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::model::Wrapped;
+use crate::period::Span;
 
 /// Written into every share file, so a file from a future format is refused.
 pub const FORMAT: &str = "gitreel-share/1";
@@ -15,6 +16,9 @@ pub struct Stats {
     pub format: String,
     pub name: String,
     pub year: i32,
+    /// `2026-q4` or `2026-11`; empty for a whole year, as in files from before.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub period: String,
     pub commits: u32,
     pub active_days: u32,
     pub longest_streak: u32,
@@ -35,6 +39,7 @@ impl Stats {
             format: FORMAT.into(),
             name: clean_name(name),
             year: w.year,
+            period: if w.period.span == Span::Year { String::new() } else { w.period.slug() },
             commits: w.totals.commits,
             active_days: w.totals.active_days,
             longest_streak: w.calendar.longest_streak.as_ref().map_or(0, |s| s.days),
@@ -56,12 +61,20 @@ impl Stats {
             return Err(format!("share file format `{}` is not supported; update gitreel", stats.format));
         }
         stats.name = clean_name(&stats.name);
+        stats.period = stats.period.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(10).collect();
         stats.night_share = stats.night_share.clamp(0.0, 1.0);
         stats.weekend_share = stats.weekend_share.clamp(0.0, 1.0);
         stats.peak_hour %= 24;
         stats.top_language = stats.top_language.map(|l| clean_name(&l)).filter(|l| !l.is_empty());
         stats.archetype = clean_name(&stats.archetype);
         Ok(stats)
+    }
+}
+
+impl Stats {
+    /// What the numbers cover, comparable with [`crate::Period::slug`].
+    pub fn covers(&self) -> String {
+        if self.period.is_empty() { self.year.to_string() } else { self.period.clone() }
     }
 }
 
@@ -151,6 +164,18 @@ mod tests {
         assert!(!json.contains("work"), "commit messages must not be shared: {json}");
         assert!(!json.contains("api"), "repo names must not be shared: {json}");
         assert_eq!(Stats::parse(&json).unwrap(), a);
+    }
+
+    #[test]
+    fn a_share_file_says_which_period_it_covers() {
+        let year = stats("Ada", 2);
+        assert_eq!(year.covers(), "2026");
+        assert!(!serde_json::to_string(&year).unwrap().contains("period"), "year files stay as before");
+        let mut s = scan(vec![commit(0, Date::new(2026, 3, 2), 10, "work")]);
+        s.period = crate::Period::month(2026, 3);
+        let month = Stats::new(&compute(&s, Date::new(2026, 12, 31)), "Ada");
+        let parsed = Stats::parse(&serde_json::to_string(&month).unwrap()).unwrap();
+        assert_eq!(parsed.covers(), "2026-03");
     }
 
     #[test]

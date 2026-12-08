@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Completion, Confirm, Input, MultiSelect, Select};
-use gitreel_core::Date;
+use gitreel_core::{Date, Period};
 use gitreel_render::Theme;
 
 use crate::forge::Forge;
@@ -42,12 +42,12 @@ pub fn can_ask() -> bool {
     std::io::stdin().is_terminal() && std::io::stderr().is_terminal()
 }
 
-pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
+pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
     let ui = ColorfulTheme::default();
     preview::status("A few questions, then your cards. Nothing leaves this computer.\n");
 
     let mut scan = scan.clone();
-    let mut year = year;
+    let mut period = period;
     if !given.root {
         let current = scan.root.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ");
         let roots: String = Input::with_theme(&ui)
@@ -68,10 +68,11 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
         scan.root = split_list(&roots).iter().map(|r| expand_home(r)).collect();
     }
     if !given.year {
-        let this_year = Date::today_utc().year;
-        year = Input::with_theme(&ui)
+        let today = Date::today_utc();
+        let this_year = today.year;
+        let year = Input::with_theme(&ui)
             .with_prompt("Year")
-            .default(year)
+            .default(period.year_number())
             .validate_with(|y: &i32| -> Result<(), String> {
                 // Git itself is from 2005.
                 if (2005..=this_year).contains(y) {
@@ -81,6 +82,7 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
                 }
             })
             .interact_text()?;
+        period = pick_period(&ui, year, today)?;
     }
     if !given.emails {
         let emails: String = Input::with_theme(&ui)
@@ -126,7 +128,7 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
         scan.gitlab = split_list(&hosts);
     }
 
-    let (w, elapsed) = crate::scan_year(&scan, year)?;
+    let (w, elapsed) = crate::scan_year(&scan, period)?;
     preview::print(&w, Some(elapsed));
 
     if !Confirm::with_theme(&ui).with_prompt("Make shareable cards?").default(true).interact()? {
@@ -160,8 +162,14 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
         .allow_empty(true)
         .interact_text()?;
     let gif = Confirm::with_theme(&ui).with_prompt("Also make an animated story.gif?").default(true).interact()?;
-    let out: String =
-        Input::with_theme(&ui).with_prompt("Save to").default(format!("gitreel-{}", w.year)).interact_text()?;
+    let video = Confirm::with_theme(&ui)
+        .with_prompt("Also make story.mp4, a video for Reels, Stories or TikTok?")
+        .default(true)
+        .interact()?;
+    let out: String = Input::with_theme(&ui)
+        .with_prompt("Save to")
+        .default(format!("gitreel-{}", w.period.slug()))
+        .interact_text()?;
 
     let args = ExportArgs {
         out: Some(expand_home(&out)),
@@ -170,6 +178,7 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
         slides: Vec::new(),
         no_summary: false,
         gif,
+        video,
         handle: Some(handle).filter(|h| !h.trim().is_empty()),
         redact: privacy == Privacy::Redact,
         mask_names: privacy == Privacy::MaskNames,
@@ -181,6 +190,35 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
     };
     // The export asks the rest: which slides, and, slide by slide, consent.
     export::run(&w, &args)
+}
+
+/// The whole year, one quarter or one month of it. Defaults to the latest one that has begun.
+fn pick_period(ui: &ColorfulTheme, year: i32, today: Date) -> Result<Period> {
+    let span = Select::with_theme(ui)
+        .with_prompt("How much of it")
+        .items(["The whole year", "One quarter", "One month"])
+        .default(0)
+        .interact()?;
+    let latest = if year == today.year { today.month } else { 12 };
+    Ok(match span {
+        1 => {
+            let quarters: Vec<String> = (1..=latest.div_ceil(3)).map(|q| format!("Q{q} {year}")).collect();
+            let q = Select::with_theme(ui)
+                .with_prompt("Quarter")
+                .items(&quarters)
+                .default(quarters.len() - 1)
+                .interact()?;
+            Period::quarter(year, q as u8 + 1)
+        }
+        2 => {
+            let months: Vec<String> = (0..usize::from(latest))
+                .map(|m| format!("{} {year}", gitreel_core::date::long_month_name(m)))
+                .collect();
+            let m = Select::with_theme(ui).with_prompt("Month").items(&months).default(months.len() - 1).interact()?;
+            Period::month(year, m as u8 + 1)
+        }
+        _ => Period::year(year),
+    })
 }
 
 /// Typed paths do not go through a shell, so expand `~` here.

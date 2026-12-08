@@ -9,18 +9,22 @@
 
 mod fonts;
 mod icons;
+mod mp4;
 mod slides;
 mod summary;
 mod svg;
 pub mod theme;
+mod video;
 
 use gitreel_core::SlideKind;
 use gitreel_core::model::Wrapped;
+use gitreel_core::period::Span;
 use gitreel_core::team::TeamYear;
 use gitreel_core::versus::Stats;
 use resvg::{tiny_skia, usvg};
 
 pub use theme::Theme;
+pub use video::story_mp4;
 
 /// Story card size (9:16).
 pub const SLIDE_SIZE: (u32, u32) = (1080, 1920);
@@ -48,6 +52,8 @@ pub enum RenderError {
     Png(String),
     #[error("could not encode GIF: {0}")]
     Gif(#[from] gif::EncodingError),
+    #[error("could not encode video: {0}")]
+    Video(String),
 }
 
 #[derive(Clone, Copy)]
@@ -81,7 +87,12 @@ pub fn slide_svg(w: &Wrapped, kind: SlideKind, index: usize, total: usize, opts:
     // Colors follow the slide, not its position, so a slide looks the same
     // whichever others are picked.
     let color_slot = SlideKind::ALL.iter().position(|k| *k == kind).unwrap_or(index);
-    card(w, kind.title(), color_slot, (index, total), opts, |ctx| slides::render(ctx, kind))
+    let title = match (kind, w.period.span) {
+        (SlideKind::Commits, Span::Quarter) => "Quarter in commits",
+        (SlideKind::Commits, Span::Month) => "Month in commits",
+        _ => kind.title(),
+    };
+    card(w, title, color_slot, (index, total), opts, |ctx| slides::render(ctx, kind))
 }
 
 /// A 1080×1920 card comparing two years. `me` gives the background.
@@ -109,13 +120,13 @@ fn card(
 ) -> String {
     let p = opts.theme.palette(color_slot);
     let mut canvas = svg::Svg::new(theme::W, theme::H);
-    theme::title(&mut canvas, &format!("gitreel {} — {title}", w.year));
+    theme::title(&mut canvas, &format!("gitreel {} — {title}", w.period.label()));
     theme::background(&mut canvas, opts.theme, p, &w.calendar.days);
     theme::frame(
         &mut canvas,
         opts.theme,
         p,
-        &theme::Frame { year: w.year, index, total, title, footer: opts.footer().as_deref() },
+        &theme::Frame { period: w.period, index, total, title, footer: opts.footer().as_deref() },
     );
     let mut ctx = slides::Ctx { svg: canvas, floor: 0.0, t: opts.theme, p, w };
     draw(&mut ctx);

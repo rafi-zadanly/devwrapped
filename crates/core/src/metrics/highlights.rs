@@ -1,6 +1,6 @@
 //! Story extras: month by month, big moments, shipping and fun facts.
 //!
-//! Each function takes the year's commits sorted by time. Thresholds keep
+//! Each function takes the period's commits sorted by time. Thresholds keep
 //! weak signals off the cards; they are listed in `docs/METRICS.md`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -49,7 +49,7 @@ const SPECIAL_DAYS: &[(u8, u8, &str)] = &[
     (12, 31, "New Year's Eve"),
 ];
 
-pub(super) fn rhythm(commits: &[&CommitRecord], days: &[u32], as_of: Date) -> Rhythm {
+pub(super) fn rhythm(commits: &[&CommitRecord], days: &[u32], first: Date) -> Rhythm {
     let mut by_month = [0u32; 12];
     for c in commits {
         by_month[usize::from(c.time.date.month - 1)] += 1;
@@ -64,12 +64,11 @@ pub(super) fn rhythm(commits: &[&CommitRecord], days: &[u32], as_of: Date) -> Rh
         })
         .map(|(i, _)| i);
 
-    Rhythm { by_month, best_month, comeback: comeback(days, as_of) }
+    Rhythm { by_month, best_month, comeback: comeback(days, first) }
 }
 
 /// The longest gap between two active days, if it is long enough to be a story.
-fn comeback(days: &[u32], as_of: Date) -> Option<Comeback> {
-    let first = Date::first_of_year(as_of.year);
+fn comeback(days: &[u32], first: Date) -> Option<Comeback> {
     let active: Vec<usize> = days.iter().enumerate().filter(|&(_, &n)| n > 0).map(|(i, _)| i).collect();
     let (before, after) = active
         .windows(2)

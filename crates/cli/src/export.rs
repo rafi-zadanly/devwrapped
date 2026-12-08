@@ -67,21 +67,24 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         bail!("no slides left to export");
     }
 
-    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("gitreel-{}", w.year)));
+    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("gitreel-{}", w.period.slug())));
     let handle = args.handle.as_deref().map(normalize_handle).filter(|h| h.len() > 1);
     let mut jobs: Vec<(PathBuf, String)> = Vec::new();
-    // One animated story per theme: (output path, slide SVGs in order).
     let mut gifs: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    let mut videos: Vec<(PathBuf, Vec<String>)> = Vec::new();
     for theme in &themes {
         let dir = if themes.len() > 1 { out.join(theme.id) } else { out.clone() };
         let opts = RenderOptions { tagline: !args.no_tagline, handle: handle.as_deref(), ..RenderOptions::new(theme) };
         let mut story = Vec::new();
         for (i, (kind, data)) in prepared.iter().enumerate() {
             let svg = gitreel_render::slide_svg(data, *kind, i, prepared.len(), opts);
-            if args.gif {
+            if args.gif || args.video {
                 story.push(svg.clone());
             }
             jobs.push((dir.join(format!("{:02}-{}", i + 1, kind.id())), svg));
+        }
+        if args.video {
+            videos.push((dir.join("story.mp4"), story.clone()));
         }
         if args.gif {
             gifs.push((dir.join("story.gif"), story));
@@ -108,15 +111,19 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         .into_iter()
         .flatten()
         .collect();
-    let gif_paths = gifs
+    if !videos.is_empty() {
+        crate::preview::status("Encoding story.mp4…");
+    }
+    let stories = gifs.iter().map(|g| (g, false)).chain(videos.iter().map(|v| (v, true))).collect::<Vec<_>>();
+    let story_paths = stories
         .par_iter()
-        .map(|(path, story)| {
-            let bytes = gitreel_render::story_gif(story)?;
+        .map(|((path, story), video)| {
+            let bytes = if *video { gitreel_render::story_mp4(story)? } else { gitreel_render::story_gif(story)? };
             std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))?;
             Ok(path.clone())
         })
         .collect::<Result<Vec<_>>>()?;
-    written.extend(gif_paths);
+    written.extend(story_paths);
 
     println!();
     println!("{BOLD}Wrote {} file(s) to {}{BOLD:#}", written.len(), out.display());

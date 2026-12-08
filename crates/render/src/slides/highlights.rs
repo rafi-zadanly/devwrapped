@@ -181,9 +181,9 @@ pub(super) fn shipping(c: &mut Ctx) {
             let names = s.new_project_names.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
             let more = s.new_project_names.len().saturating_sub(3);
             let line = if more > 0 {
-                format!("Born this year: {names} and {more} more.")
+                format!("Born this {}: {names} and {more} more.", c.w.period.noun())
             } else {
-                format!("Born this year: {names}.")
+                format!("Born this {}: {names}.", c.w.period.noun())
             };
             y = c.para(MARGIN, y + 70.0, &line, 32.0, muted, CONTENT_W, 2, Anchor::Start) - 30.0;
         }

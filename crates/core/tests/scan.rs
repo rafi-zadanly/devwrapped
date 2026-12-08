@@ -94,7 +94,12 @@ fn scans_real_repositories() {
     assert_eq!(repos.len(), 2);
     let result = scan(
         &repos,
-        &ScanOptions { year: 2026, extra_emails: vec![ME.into()], skip_diffs: false, ..Default::default() },
+        &ScanOptions {
+            period: gitreel_core::Period::year(2026),
+            extra_emails: vec![ME.into()],
+            skip_diffs: false,
+            ..Default::default()
+        },
     )
     .unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
@@ -131,7 +136,7 @@ fn root_commit_this_year_is_a_new_project() {
     commit(&a, "a.rs", &lines(4), "second", "2026-03-02T10:00:00+00:00", ME, "Me");
 
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
-    let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
+    let result = scan(&repos, &ScanOptions { period: gitreel_core::Period::year(2026), ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.shipping.new_project_names, vec!["fresh"]);
     assert!(w.previous.is_none());
@@ -141,7 +146,7 @@ fn root_commit_this_year_is_a_new_project() {
 fn reports_missing_repos() {
     let tmp = tempfile::tempdir().unwrap();
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
-    assert!(scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).is_err());
+    assert!(scan(&repos, &ScanOptions { period: gitreel_core::Period::year(2026), ..Default::default() }).is_err());
 }
 
 #[test]
@@ -161,7 +166,7 @@ fn a_pull_request_to_someone_elses_project_is_not_a_team() {
     commit(&a, "fix.rs", &lines(3), "fix: review", "2026-04-02T10:00:00+00:00", ME, "Me");
 
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
-    let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
+    let result = scan(&repos, &ScanOptions { period: gitreel_core::Period::year(2026), ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.totals.commits, 2);
     assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
@@ -188,7 +193,7 @@ fn many_commits_to_a_fork_are_still_not_a_team() {
     }
 
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
-    let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
+    let result = scan(&repos, &ScanOptions { period: gitreel_core::Period::year(2026), ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.totals.commits, 7);
     assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
@@ -209,7 +214,9 @@ fn team_mode_counts_every_author_once() {
 
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     // No identity configured: team mode does not need one.
-    let result = scan(&repos, &ScanOptions { year: 2026, everyone: true, ..Default::default() }).unwrap();
+    let result =
+        scan(&repos, &ScanOptions { period: gitreel_core::Period::year(2026), everyone: true, ..Default::default() })
+            .unwrap();
     let team = gitreel_core::team::build(result, Date::new(2026, 12, 31)).unwrap();
     let members: Vec<_> = team.members.iter().map(|m| (m.name.as_str(), m.commits)).collect();
     assert_eq!(members, [("Ada Lovelace", 2), ("Me", 1)]);

@@ -3,6 +3,7 @@
 use serde::Serialize;
 
 use crate::date::{Date, LocalTime, Weekday};
+use crate::period::Period;
 
 /// One commit by the user, reduced to what the metrics need.
 #[derive(Debug, Clone)]
@@ -66,10 +67,10 @@ pub struct RepoInfo {
 /// Everything the scanner learned, before metrics are computed.
 #[derive(Debug, Clone, Default)]
 pub struct ScanResult {
-    pub year: i32,
+    pub period: Period,
     pub repos: Vec<RepoInfo>,
     pub commits: Vec<CommitRecord>,
-    /// The user's commits in the year before, without line counts, for the comparison.
+    /// The user's commits in the period before, without line counts, for the comparison.
     pub previous: Vec<CommitRecord>,
     /// Tags pointing at one of the user's commits of the year.
     pub releases: u32,
@@ -90,7 +91,8 @@ pub struct Identity {
 #[derive(Debug, Clone, Serialize)]
 pub struct Wrapped {
     pub year: i32,
-    /// Last day counted. Dec 31, or today while the year is still running.
+    pub period: Period,
+    /// Last day counted: the period's end, or today while it is still running.
     pub as_of: Date,
     pub identity: Identity,
     pub totals: Totals,
@@ -109,7 +111,7 @@ pub struct Wrapped {
     pub last_commit: Option<CommitMoment>,
     pub shipping: Shipping,
     pub fun: FunFacts,
-    /// The same numbers for the year before, when there were commits.
+    /// The same numbers for the period before, when there were commits.
     pub previous: Option<LastYear>,
     pub archetype: Archetype,
     pub warnings: Vec<String>,
@@ -121,7 +123,7 @@ pub struct Wrapped {
 pub struct Totals {
     pub commits: u32,
     pub active_days: u32,
-    /// Days from Jan 1 up to `as_of`.
+    /// Days from the period's start up to `as_of`.
     pub days_elapsed: u32,
     pub per_day: f64,
     pub per_active_day: f64,
@@ -358,10 +360,12 @@ pub struct FunFacts {
     pub special_days: Vec<&'static str>,
 }
 
-/// The year before, for "compared to last year".
+/// The period before, for "compared to last year".
 #[derive(Debug, Clone, Serialize)]
 pub struct LastYear {
     pub year: i32,
+    /// `2025`, `Q3 2026` or `Oct 2026`.
+    pub label: String,
     pub commits: u32,
     pub active_days: u32,
     pub longest_streak: u32,

@@ -181,7 +181,7 @@ pub fn sample_scan(year: i32) -> ScanResult {
     add_story_moments(&mut b, year);
 
     ScanResult {
-        year,
+        period: crate::period::Period::year(year),
         repos,
         commits: b.commits,
         previous: previous_year(year - 1),

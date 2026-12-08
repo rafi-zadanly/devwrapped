@@ -7,9 +7,9 @@
 //! Both are built from the same pieces: the archetype badge, the commit count
 //! with the year-over-year change, a few stat tiles, month bars and the year strip.
 
-use gitreel_core::Date;
 use gitreel_core::date::{long_month_name, short_month_name};
 use gitreel_core::model::Wrapped;
+use gitreel_core::period::Span;
 
 use crate::icons;
 use crate::slides::{int, pill, vs_last_year};
@@ -44,7 +44,7 @@ pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape)
     };
     let p = t.palette(0);
     let mut svg = Svg::new(width, height);
-    theme::title(&mut svg, &format!("gitreel {} summary", w.year));
+    theme::title(&mut svg, &format!("gitreel {} summary", w.period.label()));
     theme::background(&mut svg, t, p, &w.calendar.days);
     let mut card = Card { svg, t, p, w };
     match shape {
@@ -63,8 +63,8 @@ fn portrait(c: &mut Card, footer: Option<&str>) {
     let inner = w - 2.0 * m;
     let (t, p) = (c.t, c.p);
 
-    c.svg.text(m, 120.0, t.label, 26.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
-    let title = format!("My {} in code", c.w.year);
+    c.svg.text(m, 120.0, t.label, 26.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.period.short()));
+    let title = format!("My {} in code", c.w.period.short());
     let size = display_size(t, &title, inner, 88.0, 64.0);
     c.svg.text(m, 150.0 + t.display.font.cap_height(size), t.display, size, p.fg, Anchor::Start, &title);
 
@@ -101,7 +101,7 @@ fn wide(c: &mut Card, footer: Option<&str>) {
     let inner = w - 2.0 * m;
     let (t, p) = (c.t, c.p);
 
-    c.svg.text(m, 98.0, t.label, 22.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
+    c.svg.text(m, 98.0, t.label, 22.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.period.short()));
     if let Some(text) = footer {
         let text = t.label.truncate(text, 22.0, inner * 0.55);
         c.svg.text(w - m, 98.0, t.label, 22.0, p.muted, Anchor::End, &text);
@@ -133,7 +133,7 @@ fn badge(c: &mut Card, footer: Option<&str>) {
     let (t, p) = (c.t, c.p);
     let hero = if t.style == Style::Poster { p.fg } else { p.accent };
 
-    c.svg.text(m, 92.0, t.label, 18.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
+    c.svg.text(m, 92.0, t.label, 18.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.period.short()));
     let left = 280.0;
     let n = int(u64::from(c.w.totals.commits));
     let size = display_size(t, &n, left, 120.0, 56.0);
@@ -173,7 +173,7 @@ fn badge(c: &mut Card, footer: Option<&str>) {
 
 /// Says what the year strip is, since it has no axis.
 fn strip_label(c: &mut Card, x: f32, y: f32, size: f32) {
-    let text = format!("Every day of {}  ·  {} active", c.w.year, int(u64::from(c.w.totals.active_days)));
+    let text = format!("Every day of {}  ·  {} active", c.w.period.short(), int(u64::from(c.w.totals.active_days)));
     c.svg.text(x, y, c.t.label, size, c.p.muted, Anchor::Start, &text);
 }
 
@@ -261,20 +261,45 @@ fn archetype(c: &mut Card, x: f32, cy: f32, radius: f32, width: f32) {
 /// Twelve small bars; the best month in the accent color.
 fn month_bars(c: &mut Card, x: f32, top: f32, width: f32, height: f32) {
     let (t, p) = (c.t, c.p);
-    let months = &c.w.rhythm.by_month;
-    let max = months.iter().copied().max().unwrap_or(0).max(1) as f32;
-    let colw = width / 12.0;
+    let bars = bars(c.w);
+    let max = bars.iter().map(|b| b.0).max().unwrap_or(0).max(1) as f32;
+    let best =
+        bars.iter().enumerate().filter(|(_, b)| b.0 > 0).fold(None, |acc: Option<(usize, u32)>, (i, b)| match acc {
+            Some((_, m)) if m >= b.0 => acc,
+            _ => Some((i, b.0)),
+        });
+    let colw = width / bars.len().max(1) as f32;
     let bar = colw * 0.62;
     let base = top + height - 34.0;
     let accent = if t.style == Style::Poster { p.fg } else { p.accent };
-    for (i, &n) in months.iter().enumerate() {
+    for (i, (n, label)) in bars.iter().enumerate() {
         let bx = x + i as f32 * colw;
-        let bh = if n == 0 { 4.0 } else { 8.0 + (height - 50.0) * n as f32 / max };
-        let best = c.w.rhythm.best_month == Some(i);
+        let bh = if *n == 0 { 4.0 } else { 8.0 + (height - 50.0) * *n as f32 / max };
+        let best = best.is_some_and(|(b, _)| b == i);
         c.svg.rect(bx, base - bh, bar, bh, 4.0, if best { accent } else { p.fg }, if best { 1.0 } else { 0.3 });
-        let label = &short_month_name(i)[..1];
         c.svg.text(bx + bar / 2.0, base + 30.0, t.mono, 18.0, p.muted, Anchor::Middle, label);
     }
+}
+
+/// Months for a year; weeks for a quarter or a month, which have too few months to chart.
+fn bars(w: &Wrapped) -> Vec<(u32, String)> {
+    if w.period.span == Span::Year {
+        return w.rhythm.by_month.iter().enumerate().map(|(i, &n)| (n, short_month_name(i)[..1].to_string())).collect();
+    }
+    w.calendar
+        .days
+        .chunks(7)
+        .enumerate()
+        .map(|(i, week)| {
+            let first = w.period.start.add_days(i as i64 * 7);
+            let label = match w.period.span {
+                Span::Month => first.day.to_string(),
+                _ if i == 0 || first.day <= 7 => first.month_name()[..1].to_string(),
+                _ => String::new(),
+            };
+            (week.iter().sum(), label)
+        })
+        .collect()
 }
 
 fn stat_tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32, value: &str, label: &str) {
@@ -288,14 +313,15 @@ fn stat_tile(c: &mut Card, x: f32, y: f32, w: f32, h: f32, value: &str, label: &
     c.svg.text(x + pad, y + h - pad, t.body, 22.0, p.muted, Anchor::Start, &label);
 }
 
-/// Full-year strip, GitHub style: weeks across, weekdays down, centered on `center_x`.
+/// The period as a strip, GitHub style: weeks across, weekdays down, centered on `center_x`.
 fn year_strip(c: &mut Card, center_x: f32, top: f32, width: f32, max_pitch: f32) {
     let p = c.p;
-    let pitch = (width / 53.0).min(max_pitch);
-    let x = center_x - 53.0 * pitch / 2.0;
-    let cell = pitch - 3.0;
     let days = &c.w.calendar.days;
-    let first = Date::first_of_year(c.w.year);
+    let weeks = (days.len() + c.w.calendar.first_weekday).div_ceil(7).max(1) as f32;
+    let pitch = (width / weeks).min(max_pitch);
+    let x = center_x - weeks * pitch / 2.0;
+    let cell = pitch - 3.0;
+    let first = c.w.period.start;
     let max = days.iter().copied().max().unwrap_or(0).max(1);
     for (i, &n) in days.iter().enumerate() {
         let slot = i + c.w.calendar.first_weekday;

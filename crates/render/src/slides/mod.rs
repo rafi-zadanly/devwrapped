@@ -9,6 +9,7 @@ mod social;
 pub(crate) use social::{team, versus};
 
 use gitreel_core::model::{CommitMoment, Wrapped};
+use gitreel_core::period::Span;
 pub use gitreel_core::text::thousands as int;
 use gitreel_core::{Date, SlideKind};
 
@@ -183,12 +184,12 @@ pub(crate) fn pill(svg: &mut Svg, t: &Theme, p: Palette, x: f32, cy: f32, text: 
     width
 }
 
-/// `+38% vs 2025`, or `None` when there is no year to compare with.
+/// `+38% vs 2025`, or `None` when there is no period to compare with.
 pub(crate) fn vs_last_year(w: &Wrapped) -> Option<String> {
     let prev = w.previous.as_ref()?;
     let change = f64::from(w.totals.commits) / f64::from(prev.commits.max(1)) - 1.0;
     let sign = if change >= 0.0 { "+" } else { "−" };
-    Some(format!("{sign}{:.0}% vs {}", change.abs() * 100.0, prev.year))
+    Some(format!("{sign}{:.0}% vs {}", change.abs() * 100.0, prev.label))
 }
 
 pub(crate) fn render(ctx: &mut Ctx, kind: SlideKind) {
@@ -239,7 +240,7 @@ fn date_range(a: Option<Date>, b: Option<Date>) -> Option<String> {
 fn commits(c: &mut Ctx) {
     let w = c.w;
     let t = &w.totals;
-    c.eyebrow(430.0, &format!("In {} you made", w.year));
+    c.eyebrow(430.0, &format!("In {} you made", w.period.label()));
     let hero = c.hero_color();
     let size = c.hero(MARGIN - 6.0, 800.0, &int(u64::from(t.commits)), 420.0, CONTENT_W, hero, Anchor::Start);
     let word_size = (size * 0.36).clamp(72.0, 130.0);
@@ -255,9 +256,10 @@ fn commits(c: &mut Ctx) {
     let y = 800.0 + word_size * 1.3 + 100.0;
     let muted = c.p.muted;
     let sentence = format!(
-        "across {} on {} of the year.",
+        "across {} on {} of the {}.",
         plural(u64::from(t.repos_active), "repo", "repos"),
         plural(u64::from(t.active_days), "day", "days"),
+        w.period.noun(),
     );
     c.para(MARGIN, y, &sentence, 44.0, muted, CONTENT_W, 2, Anchor::Start);
 
@@ -283,7 +285,7 @@ fn commits(c: &mut Ctx) {
 /// The first and last commit of the year, one row each, below `top`.
 fn bookends(c: &mut Ctx, top: f32) {
     let w = c.w;
-    let last_label = if w.as_of == Date::last_of_year(w.year) { "Last commit" } else { "Latest commit" };
+    let last_label = if w.as_of == w.period.end { "Last commit" } else { "Latest commit" };
     let rows: Vec<(&str, &CommitMoment)> = [("First commit", &w.first_commit), (last_label, &w.last_commit)]
         .into_iter()
         .filter_map(|(label, m)| m.as_ref().map(|m| (label, m)))
@@ -447,8 +449,7 @@ fn ranked_words(c: &mut Ctx, top: f32) {
 
 fn heatmap(c: &mut Ctx) {
     let w = c.w;
-    let year = w.year;
-    c.eyebrow(430.0, "Your year, day by day");
+    c.eyebrow(430.0, &format!("Your {}, day by day", w.period.noun()));
 
     let streak = w.calendar.longest_streak.as_ref();
     let days = streak.map_or(0, |s| s.days);
@@ -470,7 +471,6 @@ fn heatmap(c: &mut Ctx) {
     };
     c.svg.text(MARGIN, 760.0, c.mono(), 32.0, muted, Anchor::Start, &sub);
 
-    // Twelve small month calendars, 4 × 3.
     let counts = &w.calendar.days;
     let thresholds = level_thresholds(counts);
     let in_streak = |d: Date| match streak {
@@ -480,49 +480,75 @@ fn heatmap(c: &mut Ctx) {
         },
         None => false,
     };
-    let gap_x = 36.0;
-    let col_w = (CONTENT_W - 3.0 * gap_x) / 4.0;
-    let pitch = col_w / 7.0;
-    let cell = pitch - 5.0;
-    let month_h = 40.0 + 6.0 * pitch;
-    let top = 850.0;
-    let gap_y = 44.0;
     let surface = c.p.surface;
     let accent = c.p.accent;
     let label = c.t.label;
-    let best_month = w.rhythm.best_month;
-    for month in 1..=12u8 {
-        let i = usize::from(month - 1);
-        let (mx, my) = (MARGIN + (i % 4) as f32 * (col_w + gap_x), top + (i / 4) as f32 * (month_h + gap_y));
-        let first = Date::new(year, month, 1);
-        if best_month == Some(i) {
-            let text = format!("{} · {}", first.month_name(), int(u64::from(w.rhythm.by_month[i])));
-            c.svg.text(mx, my + 22.0, label, 22.0, fg, Anchor::Start, &text);
+    let top = 850.0;
+    let paint = |c: &mut Ctx, d: Date, x: f32, y: f32, cell: f32| {
+        let n = w.period.index(d).and_then(|i| counts.get(i)).copied().unwrap_or(0);
+        if in_streak(d) {
+            c.svg.rect(x, y, cell, cell, cell * 0.22, fg, 1.0);
+        } else if n == 0 {
+            c.svg.rect(x, y, cell, cell, cell * 0.22, surface, if d > w.as_of { 0.35 } else { 1.0 });
         } else {
-            c.svg.text(mx, my + 22.0, label, 22.0, muted, Anchor::Start, first.month_name());
+            let level = thresholds.iter().filter(|&&t| n > t).count();
+            let op = [0.35, 0.58, 0.8, 1.0][level.min(3)];
+            c.svg.rect(x, y, cell, cell, cell * 0.22, accent, op);
         }
-        let offset = first.weekday().index();
-        let mut d = first;
-        while d.month == month && d.year == year {
-            let slot = offset + usize::from(d.day) - 1;
-            let (cx, cy) = (mx + (slot % 7) as f32 * pitch, my + 40.0 + (slot / 7) as f32 * pitch);
-            let n = counts.get(d.ordinal0()).copied().unwrap_or(0);
-            let future = d > w.as_of;
-            if in_streak(d) {
-                c.svg.rect(cx, cy, cell, cell, cell * 0.22, fg, 1.0);
-            } else if n == 0 {
-                c.svg.rect(cx, cy, cell, cell, cell * 0.22, surface, if future { 0.35 } else { 1.0 });
-            } else {
-                let level = thresholds.iter().filter(|&&t| n > t).count();
-                let op = [0.35, 0.58, 0.8, 1.0][level.min(3)];
-                c.svg.rect(cx, cy, cell, cell, cell * 0.22, accent, op);
+    };
+    let month_label = |c: &mut Ctx, x: f32, y: f32, first: Date| {
+        let i = usize::from(first.month - 1);
+        if w.rhythm.best_month == Some(i) {
+            let text = format!("{} · {}", first.month_name(), int(u64::from(w.rhythm.by_month[i])));
+            c.svg.text(x, y, label, 22.0, fg, Anchor::Start, &text);
+        } else {
+            c.svg.text(x, y, label, 22.0, muted, Anchor::Start, first.month_name());
+        }
+    };
+
+    let bottom = if w.period.span == Span::Quarter {
+        let offset = w.period.start.weekday().index();
+        let weeks = (offset + counts.len()).div_ceil(7);
+        let pitch = (CONTENT_W / weeks as f32).min(72.0);
+        let cell = pitch - 6.0;
+        let mut d = w.period.start;
+        while d <= w.period.end {
+            let slot = offset + w.period.start.days_until(d) as usize;
+            let x = MARGIN + (slot / 7) as f32 * pitch;
+            if d.day == 1 {
+                month_label(c, x, top + 22.0, d);
             }
+            paint(c, d, x, top + 44.0 + (slot % 7) as f32 * pitch, cell);
             d = d.add_days(1);
         }
-    }
-
-    // Legend.
-    let ly = top + 3.0 * month_h + 2.0 * gap_y + 40.0;
+        top + 44.0 + 7.0 * pitch
+    } else {
+        let months: Vec<u8> = w.period.months().collect();
+        let cols = months.len().min(4);
+        let gap_x = 36.0;
+        let col_w = (CONTENT_W - (cols - 1) as f32 * gap_x) / cols as f32;
+        let pitch = (col_w / 7.0).min(96.0);
+        let cell = pitch - 5.0;
+        let month_h = 40.0 + 6.0 * pitch;
+        let gap_y = 44.0;
+        let year = w.period.year_number();
+        for (slot_i, &month) in months.iter().enumerate() {
+            let (mx, my) =
+                (MARGIN + (slot_i % cols) as f32 * (col_w + gap_x), top + (slot_i / cols) as f32 * (month_h + gap_y));
+            let first = Date::new(year, month, 1);
+            month_label(c, mx, my + 22.0, first);
+            let offset = first.weekday().index();
+            let mut d = first;
+            while d.month == month && d.year == year {
+                let slot = offset + usize::from(d.day) - 1;
+                paint(c, d, mx + (slot % 7) as f32 * pitch, my + 40.0 + (slot / 7) as f32 * pitch, cell);
+                d = d.add_days(1);
+            }
+        }
+        let rows = months.len().div_ceil(cols) as f32;
+        top + rows * month_h + (rows - 1.0) * gap_y
+    };
+    let ly = bottom + 40.0;
     c.svg.text(MARGIN, ly + 22.0, c.mono(), 26.0, muted, Anchor::Start, "less");
     let lx = MARGIN + 80.0;
     c.svg.rect(lx, ly, 26.0, 26.0, 6.0, surface, 1.0);
@@ -639,7 +665,12 @@ fn repos(c: &mut Ctx) {
     c.para(
         MARGIN,
         y,
-        &format!("{} — {} of your year.", plural(u64::from(fav.commits), "commit", "commits"), pct(fav.share)),
+        &format!(
+            "{} — {} of your {}.",
+            plural(u64::from(fav.commits), "commit", "commits"),
+            pct(fav.share),
+            c.w.period.noun()
+        ),
         40.0,
         fg,
         CONTENT_W,
@@ -723,7 +754,7 @@ fn languages(c: &mut Ctx) {
     let mut y = 640.0;
     match (first, last) {
         (Some(a), Some(b)) if a.language != b.language => {
-            c.lead(520.0, "You started the year in");
+            c.lead(520.0, &format!("You started the {} in", c.w.period.noun()));
             let s = c.hero(MARGIN - 4.0, 640.0, &a.language, 140.0, CONTENT_W, fg, Anchor::Start);
             c.lead(640.0 + s * 0.4 + 30.0, "and ended it in");
             y = 640.0 + s * 0.4 + 30.0 + 150.0;
@@ -840,7 +871,12 @@ fn collaborators(c: &mut Ctx) {
         c.para(
             MARGIN,
             1640.0,
-            &format!("Plus {} {} committing next to you this year.", n, if n == 1 { "person" } else { "people" }),
+            &format!(
+                "Plus {} {} committing next to you this {}.",
+                n,
+                if n == 1 { "person" } else { "people" },
+                c.w.period.noun()
+            ),
             34.0,
             muted,
             CONTENT_W,
@@ -868,7 +904,7 @@ fn person_row(c: &mut Ctx, y: f32, name: &str, commits: u32) {
 fn archetype(c: &mut Ctx) {
     let w = c.w;
     let a = &w.archetype;
-    c.eyebrow_center(430.0, &format!("Your {} archetype", w.year));
+    c.eyebrow_center(430.0, &format!("Your {} archetype", w.period.label()));
     let (cx, cy) = (W / 2.0, 720.0);
     let accent = c.p.accent;
     match c.t.style {
@@ -966,7 +1002,7 @@ fn archetype(c: &mut Ctx) {
     };
     let line = format!(
         "vs {}:  {} active days  ·  {} streak days  ·  {} repos",
-        prev.year,
+        prev.label,
         delta(t.active_days, prev.active_days),
         delta(streak, prev.longest_streak),
         delta(t.repos_active, prev.repos),

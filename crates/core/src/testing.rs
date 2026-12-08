@@ -18,7 +18,7 @@ pub fn commit(repo: usize, date: Date, hour: u8, subject: &str) -> CommitRecord 
 /// A 2026 scan of three repos (`api`, `web`, `old`).
 pub fn scan(commits: Vec<CommitRecord>) -> ScanResult {
     ScanResult {
-        year: 2026,
+        period: crate::period::Period::year(2026),
         repos: ["api", "web", "old"]
             .iter()
             .map(|n| RepoInfo { name: n.to_string(), path: n.into(), shallow: false })

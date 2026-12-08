@@ -8,9 +8,9 @@ use anyhow::{Context, Result, bail};
 use dialoguer::Confirm;
 use dialoguer::theme::ColorfulTheme;
 use gitreel_core::model::Wrapped;
-use gitreel_core::privacy;
 use gitreel_core::team::{LEADERBOARD, TeamYear};
 use gitreel_core::versus::{self, Side, Stats};
+use gitreel_core::{Period, privacy};
 use gitreel_render::{RenderOptions, Theme};
 
 use crate::CardArgs;
@@ -25,7 +25,7 @@ pub fn share(w: &Wrapped, name: Option<&str>, out: Option<&Path>) -> Result<()> 
     let stats = Stats::new(w, &name);
     let path = out
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from(format!("gitreel-{}-{}.json", w.year, slug(&stats.name))));
+        .unwrap_or_else(|| PathBuf::from(format!("gitreel-{}-{}.json", w.period.slug(), slug(&stats.name))));
     std::fs::write(&path, serde_json::to_string_pretty(&stats)? + "\n")
         .with_context(|| format!("cannot write {}", path.display()))?;
     println!("{BOLD}Wrote {}{BOLD:#}", path.display());
@@ -40,13 +40,19 @@ pub fn share(w: &Wrapped, name: Option<&str>, out: Option<&Path>) -> Result<()> 
 pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) -> Result<()> {
     let text = std::fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
     let friend = Stats::parse(&text).map_err(anyhow::Error::msg).with_context(|| file.display().to_string())?;
-    if friend.year != me.year {
+    let covers = friend.covers();
+    if covers != me.period.slug() {
+        let flag = if covers.contains("-q") {
+            format!("--quarter {}", covers.to_uppercase())
+        } else if covers.contains('-') {
+            format!("--month {covers}")
+        } else {
+            format!("--year {covers}")
+        };
         bail!(
-            "{} is for {}; compare the same year with: gitreel versus {} --year {}",
+            "{} is for {covers}; compare the same period with: gitreel versus {} {flag}",
             file.display(),
-            friend.year,
-            file.display(),
-            friend.year
+            file.display()
         );
     }
     let name = name.map(String::from).or_else(|| me.identity.name.clone()).unwrap_or_else(|| "You".into());
@@ -54,7 +60,7 @@ pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) ->
 
     let rows = versus::compare(&mine, &friend);
     println!();
-    println!("{BOLD}{}{BOLD:#} vs {BOLD}{}{BOLD:#}  {DIM}{}{DIM:#}", mine.name, friend.name, me.year);
+    println!("{BOLD}{}{BOLD:#} vs {BOLD}{}{BOLD:#}  {DIM}{}{DIM:#}", mine.name, friend.name, me.period.label());
     for row in &rows {
         let mark = |side| if row.winner == Some(side) { "◀" } else { " " };
         println!(
@@ -70,12 +76,12 @@ pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) ->
     println!("  {BOLD}{l} – {r}{BOLD:#}");
 
     let stem = format!("versus-{}", slug(&friend.name));
-    write_cards(me.year, args, &stem, "png", |opts| gitreel_render::versus_svg(me, &mine, &friend, opts))
+    write_cards(&me.period, args, &stem, "png", |opts| gitreel_render::versus_svg(me, &mine, &friend, opts))
 }
 
 pub fn badge(w: &Wrapped, args: &CardArgs) -> Result<()> {
-    write_cards(w.year, args, "badge", "svg", |opts| gitreel_render::badge_svg(w, opts))?;
-    println!("{DIM}Add it to your profile README:{DIM:#}  ![My {} in git](badge.svg)", w.year);
+    write_cards(&w.period, args, "badge", "svg", |opts| gitreel_render::badge_svg(w, opts))?;
+    println!("{DIM}Add it to your profile README:{DIM:#}  ![My {} in git](badge.svg)", w.period.label());
     Ok(())
 }
 
@@ -107,7 +113,7 @@ pub fn team(mut team: TeamYear, args: &CardArgs, mask_names: bool, show_private:
     let w = &team.wrapped;
     println!(
         "{BOLD}Team {}{BOLD:#}  {DIM}{} commits by {} people{DIM:#}",
-        w.year,
+        w.period.label(),
         w.totals.commits,
         team.members.len()
     );
@@ -117,18 +123,18 @@ pub fn team(mut team: TeamYear, args: &CardArgs, mask_names: bool, show_private:
     for a in &team.awards {
         println!("  {DIM}{}:{DIM:#} {}  {DIM}{}{DIM:#}", a.title, a.name, a.value);
     }
-    write_cards(w.year, args, "team", "png", |opts| gitreel_render::team_svg(&team, opts))
+    write_cards(&w.period, args, "team", "png", |opts| gitreel_render::team_svg(&team, opts))
 }
 
 fn write_cards(
-    year: i32,
+    period: &Period,
     args: &CardArgs,
     stem: &str,
     ext: &str,
     render: impl Fn(RenderOptions) -> String,
 ) -> Result<()> {
     let themes: Vec<&Theme> = resolve_themes(&args.theme)?;
-    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("gitreel-{year}")));
+    let out = args.out.clone().unwrap_or_else(|| PathBuf::from(format!("gitreel-{}", period.slug())));
     let handle = args.handle.as_deref().map(normalize_handle).filter(|h| h.len() > 1);
     let mut written = Vec::new();
     for theme in &themes {

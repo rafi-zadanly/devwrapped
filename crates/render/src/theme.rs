@@ -5,6 +5,7 @@
 
 use crate::fonts::Font;
 use crate::svg::{Anchor, Face, Svg, esc};
+use gitreel_core::Period;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
@@ -204,7 +205,7 @@ pub const MARGIN: f32 = 96.0;
 pub const CONTENT_W: f32 = W - 2.0 * MARGIN;
 
 /// Paint the background for a card of `w × h`. `days` holds the commits
-/// per day of the year; the neon theme draws them.
+/// per day of the period; the neon theme draws them.
 pub fn background(svg: &mut Svg, theme: &Theme, p: Palette, days: &[u32]) {
     let (w, h) = (svg.width, svg.height);
     svg.rect(0.0, 0.0, w, h, 0.0, p.bg, 1.0);
@@ -244,7 +245,7 @@ pub fn background(svg: &mut Svg, theme: &Theme, p: Palette, days: &[u32]) {
     }
 }
 
-/// Every day of the year as one dot, January top left, December bottom right.
+/// Every day of the period as one dot, the first top left, the last bottom right.
 /// Busy days are bigger and lit in the accent color. The field is dimmed
 /// behind the content so text stays readable, and shows at the edges.
 fn day_field(svg: &mut Svg, p: Palette, days: &[u32]) {
@@ -296,7 +297,7 @@ fn grain(svg: &mut Svg, opacity: f32) {
 }
 
 pub struct Frame<'a> {
-    pub year: i32,
+    pub period: Period,
     pub index: usize,
     pub total: usize,
     pub title: &'a str,
@@ -321,7 +322,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
                 svg.rect(x, 92.0, seg, 6.0, 3.0, fill, op);
             }
             svg.circle(MARGIN + 9.0, 171.0, 9.0, p.accent, 1.0);
-            svg.text(MARGIN + 32.0, 182.0, small, 28.0, p.fg, Anchor::Start, &format!("gitreel {}", f.year));
+            svg.text(MARGIN + 32.0, 182.0, small, 28.0, p.fg, Anchor::Start, &format!("gitreel {}", f.period.short()));
             svg.text(w - MARGIN, 182.0, small, 28.0, p.muted, Anchor::End, &counter);
             if let Some(footer) = f.footer {
                 svg.text(w / 2.0, h - 110.0, small, 24.0, p.muted, Anchor::Middle, footer);
@@ -332,7 +333,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
             svg.text(w / 2.0, 168.0, serif.tracking(0.02), 64.0, p.fg, Anchor::Middle, "The Git Reel");
             svg.line(MARGIN, 200.0, w - MARGIN, 200.0, p.fg, 3.0, 1.0);
             svg.line(MARGIN, 210.0, w - MARGIN, 210.0, p.fg, 1.0, 1.0);
-            svg.text(MARGIN, 246.0, small, 22.0, p.muted, Anchor::Start, &format!("Vol. {}", f.year));
+            svg.text(MARGIN, 246.0, small, 22.0, p.muted, Anchor::Start, &format!("Vol. {}", f.period.short()));
             svg.text(w / 2.0, 246.0, small, 22.0, p.muted, Anchor::Middle, f.title);
             svg.text(w - MARGIN, 246.0, small, 22.0, p.muted, Anchor::End, &format!("No. {:02}", f.index + 1));
             svg.line(MARGIN, h - 168.0, w - MARGIN, h - 168.0, p.fg, 1.0, 1.0);
@@ -352,7 +353,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
                 26.0,
                 p.muted,
                 Anchor::Middle,
-                &format!("~/gitreel --year {}", f.year),
+                &format!("~/gitreel {}", f.period.flag()),
             );
             svg.text(
                 w - MARGIN,
@@ -373,7 +374,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
         Style::Poster => {
             let anton = Face::new(Font::Anton).upper();
             svg.text(MARGIN, 190.0, anton, 56.0, p.fg, Anchor::Start, "Gitreel");
-            svg.text(w - MARGIN, 190.0, anton, 56.0, p.fg, Anchor::End, &f.year.to_string());
+            svg.text(w - MARGIN, 190.0, anton, 56.0, p.fg, Anchor::End, &f.period.short());
             svg.rect(MARGIN, 222.0, w - 2.0 * MARGIN, 10.0, 0.0, p.fg, 1.0);
             svg.text(MARGIN, 276.0, small, 24.0, p.fg, Anchor::Start, f.title);
             svg.text(w - MARGIN, 276.0, small, 24.0, p.fg, Anchor::End, &counter);

@@ -11,6 +11,7 @@ pub mod discover;
 pub mod lang;
 pub mod metrics;
 pub mod model;
+pub mod period;
 pub mod privacy;
 pub mod scan;
 pub mod slides;
@@ -23,4 +24,5 @@ mod testing;
 
 pub use date::Date;
 pub use model::Wrapped;
+pub use period::Period;
 pub use slides::SlideKind;

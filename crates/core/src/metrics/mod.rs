@@ -14,18 +14,19 @@ use crate::archetype;
 use crate::date::{Date, Weekday};
 use crate::lang;
 use crate::model::*;
+use crate::period::{Period, Span};
 use crate::text;
 
-/// Compute the year in review. `today` decides how much of the year has passed.
+/// Compute the review. `today` decides how much of the period has passed.
 pub fn compute(scan: &ScanResult, today: Date) -> Wrapped {
-    let year = scan.year;
-    let as_of = if today.year == year { today } else { Date::last_of_year(year) };
-    let days_elapsed = (Date::first_of_year(year).days_until(as_of) + 1).max(1) as u32;
+    let period = scan.period;
+    let as_of = if period.contains(today) { today } else { period.end };
+    let days_elapsed = (period.start.days_until(as_of) + 1).max(1) as u32;
 
-    let mut commits: Vec<&CommitRecord> = scan.commits.iter().filter(|c| c.time.date.year == year).collect();
+    let mut commits: Vec<&CommitRecord> = scan.commits.iter().filter(|c| period.contains(c.time.date)).collect();
     commits.sort_by_key(|c| (c.time.date, c.time.hour, c.time.minute));
 
-    let calendar = calendar(&commits, year);
+    let calendar = calendar(&commits, period);
     let active_days = calendar.days.iter().filter(|&&n| n > 0).count() as u32;
     let total = commits.len() as u32;
     let repos = repos(&commits, scan, as_of);
@@ -45,10 +46,14 @@ pub fn compute(scan: &ScanResult, today: Date) -> Wrapped {
     let churn = churn(&commits);
     let languages = languages(&commits);
     let collaborators = collaborators(&commits, scan);
-    let rhythm = highlights::rhythm(&commits, &calendar.days, as_of);
+    let mut rhythm = highlights::rhythm(&commits, &calendar.days, period.start);
+    if period.span == Span::Month {
+        rhythm.best_month = None;
+    }
 
     let mut wrapped = Wrapped {
-        year,
+        year: period.year_number(),
+        period,
         as_of,
         identity: scan.identity.clone(),
         totals,
@@ -74,14 +79,18 @@ pub fn compute(scan: &ScanResult, today: Date) -> Wrapped {
     wrapped
 }
 
-/// The year before, compared on what needs no line counts.
+/// The period before, compared on what needs no line counts.
 fn last_year(scan: &ScanResult) -> Option<LastYear> {
-    let year = scan.year - 1;
-    let days = daily_counts(&scan.previous, year);
+    let period = scan.period.previous();
+    // A demo scan keeps last month in `commits`; a real one moves it to `previous`.
+    let before: Vec<&CommitRecord> =
+        scan.previous.iter().chain(&scan.commits).filter(|c| period.contains(c.time.date)).collect();
+    let days = daily_counts(before.iter().copied(), period);
     let commits: u32 = days.iter().sum();
-    let repos = scan.previous.iter().filter(|c| c.time.date.year == year).map(|c| c.repo);
+    let repos = before.iter().map(|c| c.repo);
     (commits > 0).then(|| LastYear {
-        year,
+        year: period.year_number(),
+        label: period.short(),
         commits,
         active_days: days.iter().filter(|&&n| n > 0).count() as u32,
         longest_streak: longest_run(&days).map_or(0, |(_, len)| len as u32),
@@ -103,11 +112,10 @@ fn share(part: u32, whole: u32) -> f64 {
     if whole == 0 { 0.0 } else { f64::from(part) / f64::from(whole) }
 }
 
-/// Commits per day of `year`, index 0 = Jan 1.
-fn daily_counts<'a>(commits: impl IntoIterator<Item = &'a CommitRecord>, year: i32) -> Vec<u32> {
-    let mut days = vec![0u32; Date::days_in_year(year)];
-    for c in commits.into_iter().filter(|c| c.time.date.year == year) {
-        days[c.time.date.ordinal0()] += 1;
+fn daily_counts<'a>(commits: impl IntoIterator<Item = &'a CommitRecord>, period: Period) -> Vec<u32> {
+    let mut days = vec![0u32; period.days()];
+    for i in commits.into_iter().filter_map(|c| period.index(c.time.date)) {
+        days[i] += 1;
     }
     days
 }
@@ -129,9 +137,9 @@ fn longest_run(days: &[u32]) -> Option<(usize, usize)> {
     best
 }
 
-fn calendar(commits: &[&CommitRecord], year: i32) -> Calendar {
-    let first = Date::first_of_year(year);
-    let days = daily_counts(commits.iter().copied(), year);
+fn calendar(commits: &[&CommitRecord], period: Period) -> Calendar {
+    let first = period.start;
+    let days = daily_counts(commits.iter().copied(), period);
 
     let longest_streak = longest_run(&days).map(|(start, len)| Streak {
         days: len as u32,
@@ -422,6 +430,24 @@ mod tests {
         assert_eq!(w.totals.commits, 0);
         assert!(w.calendar.longest_streak.is_none());
         assert_eq!(w.totals.days_elapsed, 152);
+    }
+
+    #[test]
+    fn a_month_counts_its_own_days_and_compares_with_the_month_before() {
+        let mut s = scan(vec![
+            commit(0, Date::new(2026, 10, 31), 9, "october"),
+            commit(0, Date::new(2026, 11, 1), 9, "first"),
+            commit(0, Date::new(2026, 11, 2), 9, "second"),
+            commit(0, Date::new(2026, 12, 1), 9, "december"),
+        ]);
+        s.period = Period::month(2026, 11);
+        let w = compute(&s, Date::new(2026, 12, 8));
+        assert_eq!(w.totals.commits, 2);
+        assert_eq!(w.calendar.days.len(), 30);
+        assert_eq!(w.totals.days_elapsed, 30);
+        assert_eq!(w.calendar.longest_streak.as_ref().map(|s| s.days), Some(2));
+        assert_eq!(w.previous.as_ref().map(|p| (p.label.as_str(), p.commits)), Some(("Oct 2026", 1)));
+        assert_eq!(w.rhythm.best_month, None);
     }
 
     #[test]

@@ -32,7 +32,7 @@ fn heading(n: usize, kind: SlideKind) {
 pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
     let t = &w.totals;
     println!();
-    print!("{ACCENT}gitreel {}{ACCENT:#}", w.year);
+    print!("{ACCENT}gitreel {}{ACCENT:#}", w.period.label());
     match elapsed {
         Some(d) => println!(
             "  {DIM}· {} repos scanned in {:.1}s · data stays on this machine{DIM:#}",
@@ -60,7 +60,7 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                 if let Some(p) = &w.previous {
                     println!(
                         "   {DIM}{}: {} commits, {} active days, {}-day streak{DIM:#}",
-                        p.year,
+                        p.label,
                         int(u64::from(p.commits)),
                         p.active_days,
                         p.longest_streak
@@ -102,7 +102,7 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                     s.new_projects, s.releases
                 );
                 if !s.new_project_names.is_empty() {
-                    println!("   {DIM}born this year: {}{DIM:#}", s.new_project_names.join(", "));
+                    println!("   {DIM}born this {}: {}{DIM:#}", w.period.noun(), s.new_project_names.join(", "));
                 }
                 if !s.types.is_empty() {
                     let types: Vec<String> =

@@ -7,8 +7,6 @@ use super::{Ctx, int, person_row, plural};
 use crate::svg::Anchor;
 use crate::theme::{CONTENT_W, MARGIN, W};
 
-/// Two names, the score, then one row per number: contests with a split
-/// bar first, plain facts below.
 pub(crate) fn versus(c: &mut Ctx, a: &Stats, b: &Stats) {
     let rows = versus::compare(a, b);
     let (left_won, right_won) = versus::score(&rows);
@@ -16,7 +14,6 @@ pub(crate) fn versus(c: &mut Ctx, a: &Stats, b: &Stats) {
     let (fg, muted) = (c.p.fg, c.p.muted);
     let half = CONTENT_W / 2.0 - 60.0;
 
-    // Names, with "vs" between them and each archetype below.
     let face = c.t.display;
     for (stats, x, anchor, color) in [(a, MARGIN, Anchor::Start, left_color), (b, W - MARGIN, Anchor::End, right_color)]
     {
@@ -67,7 +64,6 @@ pub(crate) fn versus(c: &mut Ctx, a: &Stats, b: &Stats) {
     }
 }
 
-/// The team's commit count, the people with the most commits, and awards.
 pub(crate) fn team(c: &mut Ctx, team: &TeamYear) {
     let w = c.w;
     c.eyebrow(430.0, &format!("Your team's {}", w.year));
@@ -93,7 +89,6 @@ pub(crate) fn team(c: &mut Ctx, team: &TeamYear) {
         y += 100.0;
     }
 
-    // Two columns of awards.
     let col_w = CONTENT_W / 2.0 - 20.0;
     let top = y + 30.0;
     for (i, award) in team.awards.iter().take(6).enumerate() {

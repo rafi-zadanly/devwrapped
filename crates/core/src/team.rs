@@ -12,7 +12,6 @@ use crate::text;
 /// and a share below [`MIN_SHARE`] earns no award.
 const MIN_COMMITS_FOR_SHARE: u32 = 10;
 const MIN_SHARE: f64 = 0.1;
-/// People on the leaderboard.
 pub const LEADERBOARD: usize = 5;
 
 #[derive(Debug, Clone)]
@@ -33,13 +32,11 @@ pub struct Award {
 pub struct TeamYear {
     /// The whole team as one developer: calendar, habits, totals.
     pub wrapped: Wrapped,
-    /// Most commits first.
     pub members: Vec<Member>,
     pub awards: Vec<Award>,
 }
 
 impl TeamYear {
-    /// Replace every name, for example with initials.
     pub fn rename(&mut self, f: impl Fn(&str) -> String) {
         for m in &mut self.members {
             m.name = f(&m.name);
@@ -50,15 +47,12 @@ impl TeamYear {
     }
 }
 
-/// Split an everyone-scan by author and compute each person's year.
-/// Authors with the same name (after `.mailmap`) are one person. Bots and
-/// coding agents are left out. `None` when nobody committed in the year.
+/// Authors with the same name after `.mailmap` are one person; bots are left out.
 pub fn build(mut scan: ScanResult, today: Date) -> Option<TeamYear> {
     scan.commits.retain(|c| !text::is_bot(&c.author));
     scan.previous.retain(|c| !text::is_bot(&c.author));
     let year = scan.year;
 
-    // Group by lowercased name; show the spelling used most.
     let mut groups: HashMap<String, (HashMap<&str, u32>, ScanResult)> = HashMap::new();
     for c in scan.commits.iter().filter(|c| c.time.date.year == year) {
         let key = c.author.to_lowercase();
@@ -91,7 +85,7 @@ pub fn build(mut scan: ScanResult, today: Date) -> Option<TeamYear> {
     Some(TeamYear { wrapped, members, awards })
 }
 
-/// The best person for each award, if anyone earned it. The first wins ties.
+/// The first person wins ties, so ties go to more commits.
 fn awards(people: &[(String, Wrapped)]) -> Vec<Award> {
     let pct = |s: f64| format!("{:.0}% of commits", s * 100.0);
     let mut out = Vec::new();
@@ -152,7 +146,6 @@ mod tests {
         assert_eq!(team.wrapped.totals.commits, 18);
         let owl = team.awards.iter().find(|a| a.title == "Night owl").unwrap();
         assert_eq!(owl.name, "Ada Lovelace");
-        // Bob has too few commits for a share award.
         assert!(team.awards.iter().all(|a| a.title != "Early bird"));
     }
 

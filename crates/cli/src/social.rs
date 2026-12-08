@@ -19,7 +19,6 @@ use crate::export::{normalize_handle, resolve_themes};
 const DIM: Style = Style::new().dimmed();
 const BOLD: Style = Style::new().bold();
 
-/// `gitreel share`: write the numbers a friend needs for `gitreel versus`.
 pub fn share(w: &Wrapped, name: Option<&str>, out: Option<&Path>) -> Result<()> {
     let name = name.map(String::from).or_else(|| w.identity.name.clone()).filter(|n| !n.trim().is_empty());
     let Some(name) = name else { bail!("no name found in your git config; pass --name") };
@@ -38,7 +37,6 @@ pub fn share(w: &Wrapped, name: Option<&str>, out: Option<&Path>) -> Result<()> 
     Ok(())
 }
 
-/// `gitreel versus FILE`: one card, you against the friend who sent FILE.
 pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) -> Result<()> {
     let text = std::fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
     let friend = Stats::parse(&text).map_err(anyhow::Error::msg).with_context(|| file.display().to_string())?;
@@ -75,15 +73,13 @@ pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) ->
     write_cards(me.year, args, &stem, "png", |opts| gitreel_render::versus_svg(me, &mine, &friend, opts))
 }
 
-/// `gitreel badge`: a small SVG for a GitHub profile README.
 pub fn badge(w: &Wrapped, args: &CardArgs) -> Result<()> {
     write_cards(w.year, args, "badge", "svg", |opts| gitreel_render::badge_svg(w, opts))?;
     println!("{DIM}Add it to your profile README:{DIM:#}  ![My {} in git](badge.svg)", w.year);
     Ok(())
 }
 
-/// `gitreel team`: everyone in the scanned repos. Names are people's own, so
-/// they need a yes; otherwise the card shows initials.
+/// People's names need a yes; otherwise the card shows initials.
 pub fn team(mut team: TeamYear, args: &CardArgs, mask_names: bool, show_private: bool, ask: bool) -> Result<()> {
     let names_ok = if mask_names {
         false
@@ -124,7 +120,6 @@ pub fn team(mut team: TeamYear, args: &CardArgs, mask_names: bool, show_private:
     write_cards(w.year, args, "team", "png", |opts| gitreel_render::team_svg(&team, opts))
 }
 
-/// Render one card per theme and write it as `<stem>.<ext>` (png or svg).
 fn write_cards(
     year: i32,
     args: &CardArgs,
@@ -156,7 +151,6 @@ fn write_cards(
     Ok(())
 }
 
-/// `Ada Lovelace` becomes `ada-lovelace`, for file names.
 fn slug(name: &str) -> String {
     let s: String = name.chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
     let s = s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");

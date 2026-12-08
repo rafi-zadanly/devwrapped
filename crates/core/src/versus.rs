@@ -8,7 +8,6 @@ use crate::model::Wrapped;
 
 /// Written into every share file, so a file from a future format is refused.
 pub const FORMAT: &str = "gitreel-share/1";
-/// Longest name kept from a share file.
 const MAX_NAME: usize = 40;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,8 +49,7 @@ impl Stats {
         }
     }
 
-    /// Read a share file. It comes from someone else, so names are trimmed
-    /// and numbers are checked.
+    /// The file comes from someone else, so names and numbers are cleaned.
     pub fn parse(json: &str) -> Result<Self, String> {
         let mut stats: Stats = serde_json::from_str(json).map_err(|e| format!("not a gitreel share file ({e})"))?;
         if stats.format != FORMAT {
@@ -67,7 +65,6 @@ impl Stats {
     }
 }
 
-/// One line of text, without control characters, at most [`MAX_NAME`] characters.
 fn clean_name(name: &str) -> String {
     let one_line: String = name.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     one_line.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_NAME).collect()
@@ -105,8 +102,7 @@ impl Row {
     }
 }
 
-/// The comparison, contests first. Lines written only count when both
-/// sides have line counts (a `--fast` scan has none).
+/// Lines written only count when both sides have line counts (not `--fast`).
 pub fn compare(a: &Stats, b: &Stats) -> Vec<Row> {
     let n = |v: u64| crate::text::thousands(v);
     let days = |v: u64| format!("{v} {}", if v == 1 { "day" } else { "days" });
@@ -130,7 +126,6 @@ pub fn compare(a: &Stats, b: &Stats) -> Vec<Row> {
     rows
 }
 
-/// Contests won by each side.
 pub fn score(rows: &[Row]) -> (usize, usize) {
     let won = |side| rows.iter().filter(|r| r.winner == Some(side)).count();
     (won(Side::Left), won(Side::Right))

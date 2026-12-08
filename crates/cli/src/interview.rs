@@ -10,7 +10,8 @@ use dialoguer::{Completion, Confirm, Input, MultiSelect, Select};
 use gitreel_core::Date;
 use gitreel_render::Theme;
 
-use crate::{ExportArgs, Format, ScanArgs, export, github, preview};
+use crate::forge::Forge;
+use crate::{ExportArgs, Format, ScanArgs, export, preview};
 
 /// Scan options the user already gave as flags, so the interview skips them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -94,13 +95,34 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
             .interact_text()?;
         scan.emails.extend(split_list(&emails));
     }
-    // Offered only when gh is there to do it; --github says how without it.
-    // The download itself is confirmed later, with the list and the size.
-    if !scan.github && github::gh_installed() {
+    // Offered only when gh or glab is there to do it; --github and --gitlab
+    // say how without them. The download is confirmed later, with sizes.
+    if !scan.github && Forge::GitHub.installed() {
         scan.github = Confirm::with_theme(&ui)
             .with_prompt("Also look for your repos that are only on GitHub? (uses your gh login)")
             .default(false)
             .interact()?;
+    }
+    let gitlab = Forge::gitlab(None);
+    if scan.gitlab.is_none()
+        && gitlab.installed()
+        && Confirm::with_theme(&ui)
+            .with_prompt("Also look for your repos that are only on GitLab? (uses your glab login)")
+            .default(false)
+            .interact()?
+    {
+        let host: String = Input::with_theme(&ui)
+            .with_prompt("GitLab host")
+            .default(gitlab.host().to_string())
+            .validate_with(|h: &String| -> Result<(), String> {
+                if h.trim().contains(char::is_whitespace) || h.trim().is_empty() {
+                    Err("Type a host such as gitlab.com or gitlab.example.com.".into())
+                } else {
+                    Ok(())
+                }
+            })
+            .interact_text()?;
+        scan.gitlab = Some(host);
     }
 
     let (w, elapsed) = crate::scan_year(&scan, year)?;

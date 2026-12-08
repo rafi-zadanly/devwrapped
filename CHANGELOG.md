@@ -6,6 +6,15 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-08
+
+### Added
+
+- `--gitlab` reads your repos that are only on GitLab, through the GitLab CLI
+  (`glab`): gitlab.com, or your own GitLab with `--gitlab=HOST`. Same picker,
+  sizes and cache as `--github`, subgroups included. The guided run asks when
+  `glab` is installed, and for the host.
+
 ## [0.5.3] - 2026-12-08
 
 ### Added
@@ -167,7 +176,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.0...v0.5.1

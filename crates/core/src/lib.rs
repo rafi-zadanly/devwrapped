@@ -14,7 +14,9 @@ pub mod model;
 pub mod privacy;
 pub mod scan;
 pub mod slides;
+pub mod team;
 pub mod text;
+pub mod versus;
 
 #[cfg(test)]
 mod testing;

@@ -92,7 +92,11 @@ fn scans_real_repositories() {
 
     let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     assert_eq!(repos.len(), 2);
-    let result = scan(&repos, &ScanOptions { year: 2026, extra_emails: vec![ME.into()], skip_diffs: false }).unwrap();
+    let result = scan(
+        &repos,
+        &ScanOptions { year: 2026, extra_emails: vec![ME.into()], skip_diffs: false, ..Default::default() },
+    )
+    .unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
 
     // start, fix, pair, old laptop, side, main work = 6 (no merge, no 2025, no Ada).
@@ -188,4 +192,26 @@ fn many_commits_to_a_fork_are_still_not_a_team() {
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.totals.commits, 7);
     assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
+}
+
+#[test]
+fn team_mode_counts_every_author_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = tmp.path().join("shared");
+    std::fs::create_dir_all(&a).unwrap();
+    git(&a, &["init", "-q", "-b", "main"], &[]);
+    git(&a, &["config", "commit.gpgsign", "false"], &[]);
+    commit(&a, "a.rs", &lines(3), "start", "2026-03-01T10:00:00+00:00", ME, "Me");
+    commit(&a, "b.rs", &lines(3), "theirs", "2026-03-02T23:00:00+00:00", "ada@example.com", "Ada Lovelace");
+    commit(&a, "c.rs", &lines(3), "more", "2026-03-03T10:00:00+00:00", "ada@work.com", "Ada Lovelace");
+    commit(&a, "d.rs", &lines(1), "bump", "2026-03-04T10:00:00+00:00", "bot@example.com", "dependabot[bot]");
+    git(tmp.path(), &["clone", "-q", "shared", "copy"], &[]);
+
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
+    // No identity configured: team mode does not need one.
+    let result = scan(&repos, &ScanOptions { year: 2026, everyone: true, ..Default::default() }).unwrap();
+    let team = gitreel_core::team::build(result, Date::new(2026, 12, 31)).unwrap();
+    let members: Vec<_> = team.members.iter().map(|m| (m.name.as_str(), m.commits)).collect();
+    assert_eq!(members, [("Ada Lovelace", 2), ("Me", 1)]);
+    assert_eq!(team.wrapped.totals.commits, 3);
 }

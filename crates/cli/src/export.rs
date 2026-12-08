@@ -138,7 +138,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
     Ok(())
 }
 
-fn resolve_themes(ids: &[String]) -> Result<Vec<&'static Theme>> {
+pub(crate) fn resolve_themes(ids: &[String]) -> Result<Vec<&'static Theme>> {
     if ids.iter().any(|t| t.eq_ignore_ascii_case("all")) {
         return Ok(Theme::all().iter().collect());
     }
@@ -258,7 +258,7 @@ fn ask_consent(
 }
 
 /// `ada` and ` @ada ` both become `@ada`.
-fn normalize_handle(raw: &str) -> String {
+pub(crate) fn normalize_handle(raw: &str) -> String {
     format!("@{}", raw.trim().trim_start_matches('@'))
 }
 

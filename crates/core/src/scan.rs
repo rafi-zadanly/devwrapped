@@ -24,6 +24,8 @@ pub struct ScanOptions {
     pub extra_emails: Vec<String>,
     /// Skip line counting. Faster, but churn and languages stay empty.
     pub skip_diffs: bool,
+    /// Count every author's commits, not only the user's (`gitreel team`).
+    pub everyone: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -38,11 +40,12 @@ pub enum ScanError {
 struct Matcher {
     emails: HashSet<String>,
     name: Option<String>,
+    everyone: bool,
 }
 
 impl Matcher {
     fn is_me(&self, email: &str) -> bool {
-        self.emails.contains(&email.trim().to_lowercase())
+        self.everyone || self.emails.contains(&email.trim().to_lowercase())
     }
 
     fn shares_my_name(&self, name: &str) -> bool {
@@ -78,8 +81,9 @@ pub fn scan(repos: &[FoundRepo], opts: &ScanOptions) -> Result<ScanResult, ScanE
     let opened: Vec<Result<gix::ThreadSafeRepository, String>> =
         repos.par_iter().map(|r| gix::open(&r.path).map(|repo| repo.into_sync()).map_err(|e| e.to_string())).collect();
 
-    let matcher = build_matcher(&opened, &opts.extra_emails);
-    if matcher.emails.is_empty() {
+    let mut matcher = build_matcher(&opened, &opts.extra_emails);
+    matcher.everyone = opts.everyone;
+    if matcher.emails.is_empty() && !opts.everyone {
         return Err(ScanError::NoIdentity);
     }
 
@@ -115,7 +119,7 @@ fn build_matcher(opened: &[Result<gix::ThreadSafeRepository, String>], extra: &[
     }
     emails.retain(|e| !e.is_empty());
     let name = names.into_iter().max_by_key(|(_, n)| *n).map(|(n, _)| n);
-    Matcher { emails, name }
+    Matcher { emails, name, everyone: false }
 }
 
 fn scan_repo(
@@ -184,7 +188,9 @@ fn scan_repo(
             if mine {
                 let message = commit.message_raw_sloppy().to_str_lossy();
                 let subject = message.lines().next().unwrap_or_default().trim().to_string();
-                out.previous.push(CommitRecord::new(id, idx, time.seconds, time.offset, subject));
+                let mut record = CommitRecord::new(id, idx, time.seconds, time.offset, subject);
+                record.author = name;
+                out.previous.push(record);
             }
             continue;
         }
@@ -202,6 +208,7 @@ fn scan_repo(
         let mut record = CommitRecord::new(id, idx, time.seconds, time.offset, subject);
         record.co_authors = text::co_authors(&message);
         record.is_root = commit.parent_ids().next().is_none();
+        record.author = name;
         if let Some(cache) = resource_cache.as_mut() {
             // A broken object should cost one commit's line counts, not the repo.
             let _ = count_lines(&repo, &commit, cache, &mut record);

@@ -308,7 +308,8 @@ pub struct Frame<'a> {
 pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
     let (w, h) = (svg.width, svg.height);
     let small = theme.label;
-    let counter = format!("{:02} / {:02}", f.index + 1, f.total);
+    // A card made on its own (versus, team) has no place in a story to show.
+    let counter = if f.total > 1 { format!("{:02} / {:02}", f.index + 1, f.total) } else { String::new() };
     match theme.style {
         Style::Neon => {
             // Story progress bars.
@@ -360,7 +361,7 @@ pub fn frame(svg: &mut Svg, theme: &Theme, p: Palette, f: &Frame) {
                 26.0,
                 p.muted,
                 Anchor::End,
-                &format!("{}/{}", f.index + 1, f.total),
+                &if f.total > 1 { format!("{}/{}", f.index + 1, f.total) } else { String::new() },
             );
             if let Some(footer) = f.footer {
                 let x = MARGIN;

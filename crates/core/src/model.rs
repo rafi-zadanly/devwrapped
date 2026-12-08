@@ -29,6 +29,8 @@ pub struct CommitRecord {
     pub files: Vec<String>,
     /// A root commit: the first commit of a repo.
     pub is_root: bool,
+    /// Author name after `.mailmap`, for `gitreel team`.
+    pub author: String,
 }
 
 impl CommitRecord {
@@ -47,6 +49,7 @@ impl CommitRecord {
             languages: Vec::new(),
             files: Vec::new(),
             is_root: false,
+            author: String::new(),
         }
     }
 }

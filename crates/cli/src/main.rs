@@ -4,6 +4,7 @@ mod export;
 mod github;
 mod interview;
 mod preview;
+mod social;
 mod update;
 
 use std::path::PathBuf;
@@ -25,7 +26,7 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
                   no telemetry. Only --github and `update` go online: one downloads your GitHub repos \
                   through the GitHub CLI, the other the latest gitreel release. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel versus friend.json      compare your year with a friend's `gitreel share` file\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -53,8 +54,63 @@ enum Command {
     Themes,
     /// List the archetypes and the rule behind each one.
     Archetypes,
+    /// Write your yearly counts to a small file a friend can compare with.
+    Share {
+        /// Your name on their versus card. Defaults to your git user.name.
+        #[arg(long)]
+        name: Option<String>,
+        /// Where to write the file. Defaults to ./gitreel-<year>-<name>.json.
+        #[arg(long, short, value_name = "FILE")]
+        out: Option<PathBuf>,
+    },
+    /// Compare your year with a friend's share file, as one card.
+    Versus {
+        /// The file your friend made with `gitreel share`.
+        file: PathBuf,
+        /// Your name on the card. Defaults to your git user.name.
+        #[arg(long)]
+        name: Option<String>,
+        #[command(flatten)]
+        card: CardArgs,
+    },
+    /// A small SVG card for your GitHub profile README.
+    Badge {
+        #[command(flatten)]
+        card: CardArgs,
+    },
+    /// One card for everyone who committed to the scanned repos.
+    Team {
+        #[command(flatten)]
+        card: CardArgs,
+        /// Show people as initials without asking.
+        #[arg(long)]
+        mask_names: bool,
+        /// Show people's names without asking.
+        #[arg(long, conflicts_with = "mask_names")]
+        show_private: bool,
+        /// Do not ask anything. Names are initials unless --show-private.
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
     /// Update gitreel to the latest release from GitHub.
     Update,
+}
+
+/// Output options for the single cards (versus, badge, team).
+#[derive(Args, Clone)]
+pub struct CardArgs {
+    /// Output folder. Defaults to ./gitreel-<year>.
+    #[arg(long, short, value_name = "DIR")]
+    out: Option<PathBuf>,
+    /// Card theme(s), comma separated: poster, paper, neon, terminal, or all.
+    #[arg(long, short, default_value = "poster", value_delimiter = ',')]
+    theme: Vec<String>,
+    /// Your handle, such as @ada, shown in the footer.
+    #[arg(long, value_name = "HANDLE")]
+    handle: Option<String>,
+    /// Hide the small "made with gitreel" line.
+    #[arg(long)]
+    no_tagline: bool,
 }
 
 #[derive(Args, Clone)]
@@ -185,6 +241,28 @@ fn run() -> Result<()> {
         }
         Some(Command::Themes) => preview::themes(),
         Some(Command::Archetypes) => preview::archetypes(),
+        Some(Command::Share { name, out }) => {
+            let (w, _) = scan_year(&cli.scan, year)?;
+            social::share(&w, name.as_deref(), out.as_deref())?;
+        }
+        Some(Command::Versus { file, name, card }) => {
+            let (w, _) = scan_year(&cli.scan, year)?;
+            social::versus(&w, &file, name.as_deref(), &card)?;
+        }
+        Some(Command::Badge { card }) => {
+            let (w, _) = scan_year(&cli.scan, year)?;
+            social::badge(&w, &card)?;
+        }
+        Some(Command::Team { card, mask_names, show_private, yes }) => {
+            let result = scan_repos(&cli.scan, year, true)?;
+            let Some(team) = gitreel_core::team::build(result, Date::today_utc()) else {
+                bail!("found no commits in {year} in these repos. Try another --year or --root");
+            };
+            if team.members.len() < 2 {
+                bail!("only one person committed in {year} here; run gitreel team in a repo you share");
+            }
+            social::team(team, &card, mask_names, show_private, !yes && interview::can_ask())?;
+        }
         Some(Command::Update) => update::run()?,
     }
     Ok(())
@@ -192,6 +270,23 @@ fn run() -> Result<()> {
 
 fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration)> {
     let started = Instant::now();
+    let result = scan_repos(args, year, false)?;
+    let w = metrics::compute(&result, Date::today_utc());
+    if w.totals.commits == 0 {
+        let who = if w.identity.emails.is_empty() { "you".to_string() } else { w.identity.emails.join(", ") };
+        let mut msg = format!("found no commits by {who} in {year}.");
+        if let Some(hint) = w.warnings.iter().find(|m| m.contains("--email")) {
+            msg.push_str(&format!("\n  {hint}"));
+        } else {
+            msg.push_str(" Add the email you commit with using --email, or pick another --year.");
+        }
+        bail!(msg);
+    }
+    Ok((w, started.elapsed()))
+}
+
+/// Find the repos and scan them: the user's commits, or with `everyone` every author's.
+fn scan_repos(args: &ScanArgs, year: i32, everyone: bool) -> Result<gitreel_core::model::ScanResult> {
     let roots = args
         .root
         .iter()
@@ -215,19 +310,8 @@ fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration
         );
     }
     preview::status(&format!("Scanning {} repo{} for {year}…", repos.len(), if repos.len() == 1 { "" } else { "s" }));
-    let result = scan::scan(&repos, &scan::ScanOptions { year, extra_emails: emails, skip_diffs: args.fast })?;
-    let w = metrics::compute(&result, Date::today_utc());
-    if w.totals.commits == 0 {
-        let who = if w.identity.emails.is_empty() { "you".to_string() } else { w.identity.emails.join(", ") };
-        let mut msg = format!("found no commits by {who} in {year}.");
-        if let Some(hint) = w.warnings.iter().find(|m| m.contains("--email")) {
-            msg.push_str(&format!("\n  {hint}"));
-        } else {
-            msg.push_str(" Add the email you commit with using --email, or pick another --year.");
-        }
-        bail!(msg);
-    }
-    Ok((w, started.elapsed()))
+    let opts = scan::ScanOptions { year, extra_emails: emails, skip_diffs: args.fast, everyone };
+    Ok(scan::scan(&repos, &opts)?)
 }
 
 #[cfg(test)]

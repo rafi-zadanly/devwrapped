@@ -4,6 +4,9 @@
 //! highlight slides (moments, shipping, fun facts) are in [`highlights`].
 
 mod highlights;
+mod social;
+
+pub(crate) use social::{team, versus};
 
 use gitreel_core::model::{CommitMoment, Wrapped};
 pub use gitreel_core::text::thousands as int;

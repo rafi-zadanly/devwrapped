@@ -1,7 +1,8 @@
 //! The one-image recap, in two shapes:
 //!
 //! - portrait 1080×1350 (4:5) for an Instagram or LinkedIn post,
-//! - wide 1200×630 for X, link previews and READMEs.
+//! - wide 1200×630 for X, link previews and READMEs,
+//! - badge 900×300 for a GitHub profile README.
 //!
 //! Both are built from the same pieces: the archetype badge, the commit count
 //! with the year-over-year change, a few stat tiles, month bars and the year strip.
@@ -17,11 +18,14 @@ use crate::theme::{self, Palette, Style, Theme};
 
 pub const PORTRAIT: (f32, f32) = (1080.0, 1350.0);
 pub const WIDE: (f32, f32) = (1200.0, 630.0);
+pub const BADGE: (f32, f32) = (900.0, 300.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
     Portrait,
     Wide,
+    /// A small card for a GitHub profile README (`gitreel badge`).
+    Badge,
 }
 
 /// What every summary shape needs to draw.
@@ -36,6 +40,7 @@ pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape)
     let (width, height) = match shape {
         Shape::Portrait => PORTRAIT,
         Shape::Wide => WIDE,
+        Shape::Badge => BADGE,
     };
     let p = t.palette(0);
     let mut svg = Svg::new(width, height);
@@ -45,6 +50,7 @@ pub(crate) fn render(w: &Wrapped, t: &Theme, footer: Option<&str>, shape: Shape)
     match shape {
         Shape::Portrait => portrait(&mut card, footer),
         Shape::Wide => wide(&mut card, footer),
+        Shape::Badge => badge(&mut card, footer),
     }
     card.svg.finish()
 }
@@ -118,6 +124,51 @@ fn wide(c: &mut Card, footer: Option<&str>) {
     // The paper frame sits 46 px from the bottom edge; the label stays above it.
     year_strip(c, w / 2.0, 434.0, inner, 16.0);
     strip_label(c, m, 572.0, 16.0);
+}
+
+/// Commits and archetype on the left; the year strip and three stats on the right.
+fn badge(c: &mut Card, footer: Option<&str>) {
+    let (w, _) = BADGE;
+    let m = 68.0;
+    let (t, p) = (c.t, c.p);
+    let hero = if t.style == Style::Poster { p.fg } else { p.accent };
+
+    c.svg.text(m, 92.0, t.label, 18.0, p.muted, Anchor::Start, &format!("gitreel · {}", c.w.year));
+    let left = 280.0;
+    let n = int(u64::from(c.w.totals.commits));
+    let size = display_size(t, &n, left, 120.0, 56.0);
+    c.svg.text(m - 2.0, 112.0 + t.display.font.cap_height(size), t.display, size, hero, Anchor::Start, &n);
+    let mut line = "commits".to_string();
+    if let Some(delta) = vs_last_year(c.w) {
+        line.push_str(&format!("  ·  {delta}"));
+    }
+    c.svg.text(m, 204.0, t.body, 22.0, p.fg, Anchor::Start, &t.body.truncate(&line, 22.0, left));
+    let archetype = t.body.truncate(c.w.archetype.name, 24.0, left);
+    c.svg.text(m, 240.0, t.body, 24.0, hero, Anchor::Start, &archetype);
+
+    let x0 = m + left + 40.0;
+    let width = w - m - x0;
+    year_strip(c, x0 + width / 2.0, 74.0, width, 12.0);
+    let mut stats = Vec::new();
+    if let Some(s) = &c.w.calendar.longest_streak {
+        stats.push((s.days.to_string(), "day streak"));
+    }
+    stats.push((int(u64::from(c.w.totals.active_days)), "active days"));
+    match c.w.languages.top.first() {
+        Some(l) => stats.push((l.language.clone(), "top language")),
+        None => stats.push((format!("{:02}:00", c.w.habits.peak_hour), "peak hour")),
+    }
+    let col = width / 3.0;
+    for (i, (value, label)) in stats.iter().enumerate() {
+        let x = x0 + i as f32 * col;
+        let size = display_size(t, value, col - 16.0, 44.0, 30.0);
+        c.svg.text(x, 152.0 + t.display.font.cap_height(size), t.display, size, p.fg, Anchor::Start, value);
+        c.svg.text(x, 212.0, t.body, 18.0, p.muted, Anchor::Start, label);
+    }
+    if let Some(text) = footer {
+        let text = t.label.truncate(text, 16.0, width);
+        c.svg.text(w - m, 240.0, t.label, 16.0, p.muted, Anchor::End, &text);
+    }
 }
 
 /// Says what the year strip is, since it has no axis.

@@ -16,6 +16,8 @@ pub mod theme;
 
 use gitreel_core::SlideKind;
 use gitreel_core::model::Wrapped;
+use gitreel_core::team::TeamYear;
+use gitreel_core::versus::Stats;
 use resvg::{tiny_skia, usvg};
 
 pub use theme::Theme;
@@ -26,6 +28,8 @@ pub const SLIDE_SIZE: (u32, u32) = (1080, 1920);
 pub const SUMMARY_SIZE: (u32, u32) = (summary::PORTRAIT.0 as u32, summary::PORTRAIT.1 as u32);
 /// Wide summary size (1.91:1), the link-preview shape.
 pub const WIDE_SUMMARY_SIZE: (u32, u32) = (summary::WIDE.0 as u32, summary::WIDE.1 as u32);
+/// README badge size (3:1).
+pub const BADGE_SIZE: (u32, u32) = (summary::BADGE.0 as u32, summary::BADGE.1 as u32);
 
 /// Animated story size: half a story card, small enough for chat apps.
 pub const GIF_SIZE: (u32, u32) = (SLIDE_SIZE.0 / 2, SLIDE_SIZE.1 / 2);
@@ -77,18 +81,44 @@ pub fn slide_svg(w: &Wrapped, kind: SlideKind, index: usize, total: usize, opts:
     // Colors follow the slide, not its position, so a slide looks the same
     // whichever others are picked.
     let color_slot = SlideKind::ALL.iter().position(|k| *k == kind).unwrap_or(index);
+    card(w, kind.title(), color_slot, (index, total), opts, |ctx| slides::render(ctx, kind))
+}
+
+/// A 1080×1920 card comparing two years. `me` gives the background.
+pub fn versus_svg(me: &Wrapped, left: &Stats, right: &Stats, opts: RenderOptions) -> String {
+    card(me, "Versus", 1, (0, 1), opts, |ctx| slides::versus(ctx, left, right))
+}
+
+/// A 1080×1920 card for everyone in the scanned repos.
+pub fn team_svg(team: &TeamYear, opts: RenderOptions) -> String {
+    card(&team.wrapped, "Team", 4, (0, 1), opts, |ctx| slides::team(ctx, team))
+}
+
+/// A small card for a GitHub profile README.
+pub fn badge_svg(w: &Wrapped, opts: RenderOptions) -> String {
+    summary::render(w, opts.theme, opts.footer().as_deref(), SummaryShape::Badge)
+}
+
+fn card(
+    w: &Wrapped,
+    title: &str,
+    color_slot: usize,
+    (index, total): (usize, usize),
+    opts: RenderOptions,
+    draw: impl FnOnce(&mut slides::Ctx),
+) -> String {
     let p = opts.theme.palette(color_slot);
     let mut canvas = svg::Svg::new(theme::W, theme::H);
-    theme::title(&mut canvas, &format!("gitreel {} — {}", w.year, kind.title()));
+    theme::title(&mut canvas, &format!("gitreel {} — {title}", w.year));
     theme::background(&mut canvas, opts.theme, p, &w.calendar.days);
     theme::frame(
         &mut canvas,
         opts.theme,
         p,
-        &theme::Frame { year: w.year, index, total, title: kind.title(), footer: opts.footer().as_deref() },
+        &theme::Frame { year: w.year, index, total, title, footer: opts.footer().as_deref() },
     );
     let mut ctx = slides::Ctx { svg: canvas, floor: 0.0, t: opts.theme, p, w };
-    slides::render(&mut ctx, kind);
+    draw(&mut ctx);
     ctx.svg.finish()
 }
 

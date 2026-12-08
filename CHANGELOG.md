@@ -6,6 +6,15 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Fixed
+
+- A pull request to someone else's project no longer makes its maintainers
+  your collaborators. People in the same repos count only where you made 5 or
+  more commits (or 20% of the year's commits), and only while you worked
+  there.
+
 ## [0.2.1] - 2026-12-08
 
 ### Added
@@ -74,7 +83,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/rafi-zadanly/gitreel/releases/tag/v0.1.0

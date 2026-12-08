@@ -160,6 +160,7 @@ gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
 gitreel --github                     # also read repos that are only on GitHub
 gitreel --gitlab=gitlab.example.com  # or on GitLab (gitlab.com with plain --gitlab)
+gitreel --gitlab --gitlab=git.work.com  # several GitLab hosts at once
 
 gitreel export                       # PNGs in ./gitreel-<year>
 gitreel export --out ~/Desktop/cards --theme poster
@@ -229,8 +230,12 @@ a repo is both on disk and on GitHub.
 `--gitlab` does the same through the [GitLab CLI](https://gitlab.com/gitlab-org/cli)
 (`glab`), on gitlab.com or your own GitLab: `--gitlab=gitlab.example.com`
 (plain `--gitlab` uses `$GITLAB_HOST`, or gitlab.com). Any host works, with
-or without a port. The guided run asks when `glab` is installed, then asks
-for the host.
+or without a port. Repeat the flag, or separate hosts with commas, to read
+several: `--gitlab --gitlab=git.work.com` or `--gitlab=gitlab.com,git.work.com`.
+The guided run asks when `glab` is installed, then asks for the hosts.
+
+- Log in once per host: `glab auth login --hostname git.work.com`. A host
+  that fails (no login, unreachable) is skipped and the others still count.
 
 - It lists the projects you are a member of with activity in the year, plus
   the projects you pushed to, subgroups included, and leaves out the ones

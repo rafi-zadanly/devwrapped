@@ -6,6 +6,19 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-08
+
+### Added
+
+- `--video` (and a question in the guided run) writes `story.mp4`: the slides
+  at 1080×1920, 2.5 seconds each with a crossfade, for Reels, Stories and
+  TikTok. gitreel encodes the H.264 itself, so no ffmpeg is needed.
+- `--month 2026-11` and `--quarter 2026-Q4` wrap one month or quarter instead
+  of a year, compared with the one before. The guided run asks for the whole
+  year, a quarter or a month. The heatmap shows one big calendar for a month
+  and a week strip for a quarter; the summary shows weekly bars.
+- An animated demo in the README.
+
 ## [0.5.5] - 2026-12-08
 
 ### Added
@@ -184,7 +197,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...HEAD
+[0.5.6]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.2...v0.5.3

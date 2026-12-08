@@ -2,11 +2,11 @@
 //! previews the year, then walks through making the cards.
 
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
-use dialoguer::{Confirm, Input, MultiSelect, Select};
+use dialoguer::{Completion, Confirm, Input, MultiSelect, Select};
 use gitreel_core::Date;
 use gitreel_render::Theme;
 
@@ -50,8 +50,9 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
     if !given.root {
         let current = scan.root.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ");
         let roots: String = Input::with_theme(&ui)
-            .with_prompt("Folders with your repos (comma separated)")
+            .with_prompt("Folders with your repos (comma separated, Tab completes)")
             .default(current)
+            .completion_with(&FolderCompletion)
             .validate_with(|text: &String| -> Result<(), String> {
                 let roots = split_list(text);
                 if roots.is_empty() {
@@ -173,6 +174,44 @@ pub(crate) fn expand_home(path: &str) -> PathBuf {
     }
 }
 
+/// Tab in the folders question: completes the folder after the last comma,
+/// like a shell. One match gets a trailing `/`; several get their common start.
+struct FolderCompletion;
+
+impl Completion for FolderCompletion {
+    fn get(&self, input: &str) -> Option<String> {
+        complete_folder(input, &std::env::current_dir().ok()?)
+    }
+}
+
+fn complete_folder(input: &str, cwd: &Path) -> Option<String> {
+    let start = input.rfind(',').map_or(0, |i| i + 1);
+    let (done, typed) = input.split_at(start);
+    let lead = &typed[..typed.len() - typed.trim_start().len()];
+    let typed = typed.trim_start();
+    let (dir, prefix) = match typed.rfind(['/', '\\']) {
+        Some(i) => (&typed[..=i], &typed[i + 1..]),
+        None => ("", typed),
+    };
+    let base = if dir.is_empty() { cwd.to_path_buf() } else { cwd.join(expand_home(dir)) };
+    let mut names: Vec<String> = std::fs::read_dir(base)
+        .ok()?
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .filter_map(|e| e.file_name().into_string().ok())
+        // Hidden folders only when asked for, as shells do.
+        .filter(|name| name.starts_with(prefix) && (prefix.starts_with('.') || !name.starts_with('.')))
+        .collect();
+    names.sort();
+    let first = names.first()?;
+    let common = names.iter().fold(first.as_str(), |acc, name| {
+        let len = acc.chars().zip(name.chars()).take_while(|(a, b)| a == b).map(|(a, _)| a.len_utf8()).sum();
+        &acc[..len]
+    });
+    let completed = if names.len() == 1 { format!("{common}/") } else { common.to_string() };
+    (completed != prefix).then(|| format!("{done}{lead}{dir}{completed}"))
+}
+
 fn split_list(text: &str) -> Vec<String> {
     text.split(',').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect()
 }
@@ -189,6 +228,25 @@ mod tests {
         assert_eq!(expand_home("~\\code"), home.join("code"));
         assert_eq!(expand_home("~bob/code"), PathBuf::from("~bob/code"));
         assert_eq!(expand_home("./a~b"), PathBuf::from("./a~b"));
+    }
+
+    #[test]
+    fn tab_completes_the_last_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        for dir in ["code", "codex", "work/api", ".hidden"] {
+            std::fs::create_dir_all(tmp.path().join(dir)).unwrap();
+        }
+        std::fs::write(tmp.path().join("coffee.txt"), "").unwrap();
+        let tab = |input: &str| complete_folder(input, tmp.path());
+        assert_eq!(tab("c").as_deref(), Some("code"), "common start of code and codex; files are ignored");
+        assert_eq!(tab("code"), None, "nothing more to add");
+        assert_eq!(tab("w").as_deref(), Some("work/"));
+        assert_eq!(tab("work/").as_deref(), Some("work/api/"));
+        assert_eq!(tab("code, w").as_deref(), Some("code, work/"));
+        assert_eq!(tab(".h").as_deref(), Some(".hidden/"));
+        assert_eq!(tab("x"), None);
+        let abs = format!("{}/wo", tmp.path().display());
+        assert_eq!(tab(&abs), Some(format!("{}/work/", tmp.path().display())));
     }
 
     #[test]

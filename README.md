@@ -168,6 +168,11 @@ gitreel export --handle @you --gif   # your handle on every card, plus story.gif
 gitreel export --mask-names          # repos as z•••o, people as initials
 gitreel export --redact              # safe for work repos
 
+gitreel share                        # your counts in a small file for a friend
+gitreel versus friend.json           # one card: you against them
+gitreel badge                        # an SVG card for your GitHub profile README
+gitreel team --root ~/code/our-app   # one card for everyone in a repo
+
 gitreel demo                         # try every theme with made-up data
 gitreel themes                       # list themes
 gitreel archetypes                   # list archetypes
@@ -218,12 +223,36 @@ credential questions. Your GitHub noreply addresses count as your email, so
 commits made on github.com are yours too. Commits still count once, even when
 a repo is both on disk and on GitHub.
 
+### Versus, badge and team
+
+Three single cards made to be shown next to other people. Each takes
+`--theme`, `--out`, `--handle` and `--no-tagline`, and writes into
+`./gitreel-<year>` like `export`.
+
+- **Versus.** `gitreel share` writes `gitreel-<year>-<name>.json` with your
+  name and yearly counts only: no repo names, commit messages, emails or
+  dates. Send it to a friend; they run `gitreel versus <file>` and get a card
+  with both names, the score and a bar per number. Use `--name` to pick the
+  name shown.
+- **Badge.** `gitreel badge` writes `badge.svg`, a 900×300 card with your
+  commits, archetype, the year strip, streak, active days and top language.
+  Text is drawn as outlines, so it looks the same on GitHub. Commit it to your
+  profile repo and add `![My 2026 in git](badge.svg)` to the README.
+- **Team.** `gitreel team` counts every author in the scanned repos: the
+  team's commits, the top five people and awards such as longest streak,
+  night owl and the cleaner. Run it on a repo you share. People's names need
+  a yes; otherwise they show as initials (`--mask-names` without asking,
+  `--show-private` to include names).
+
+The rules are in [docs/METRICS.md](docs/METRICS.md#versus).
+
 ## Privacy
 
 Nothing leaves your machine. Cards contain private details only when you say
 so. The only network access is `--github`, which downloads your own repos from
 GitHub, and `gitreel update`, which downloads the latest release. Neither
-uploads anything.
+uploads anything. The file `gitreel share` writes holds your name and yearly
+counts only, and goes nowhere unless you send it.
 
 1. **Preview first.** The terminal preview shows everything. Images come later.
 2. **Slide-by-slide consent.** When a slide would show a repo name, a file

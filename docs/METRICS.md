@@ -206,6 +206,42 @@ These thresholds are first guesses. If your card feels wrong, open an issue
 with the relevant numbers from `gitreel --json` (leave out names and
 messages) so they can be tuned with real data.
 
+## Versus
+
+`gitreel share` writes your counts to a JSON file: name, year, commits,
+active days, longest streak, lines written, active repos, peak hour, the
+after-10-pm and weekend shares, top language and archetype. No repo names,
+commit messages, emails or dates. `gitreel versus FILE` compares it with your
+own year; both must be for the same year.
+
+Five numbers are contests: **commits, active days, lines written, longest
+streak and repos**. The higher number wins; equal numbers are a draw. Lines
+written only counts when both sides have line counts (not with `--fast`).
+Peak hour, the night and weekend shares and the top language are shown
+without a winner. The score is the number of contests each side won.
+
+Names and texts from a share file are cut to one line of 40 characters, and
+shares outside 0–100% are clamped.
+
+## Team
+
+`gitreel team` counts **every author's** non-merge commits in the scanned
+repos, with the same rules as your own (deduplicated across clones, by each
+commit's own time zone). Authors with the same name after `.mailmap` are one
+person. Bots and coding agents are left out. Each person gets their own year
+and archetype.
+
+- **Leaderboard**: the five people with the most commits.
+- **Longest streak** and **most active days**: the highest, from each
+  person's own calendar.
+- **Night owl**, **early bird** and **weekend warrior**: the highest share of
+  commits after 22:00 (to 04:59), from 05:00 to 08:59, and on Saturday or
+  Sunday. Only people with **10 commits or more** and a share of **10% or
+  more** qualify.
+- **The cleaner**: the most lines deleted.
+
+Ties go to the person with more commits. The card needs at least two people.
+
 ## Known limits
 
 - **Squashed commits** count as one commit at the squash time. Rebased and

@@ -6,6 +6,21 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-08
+
+### Added
+
+- `gitreel share` and `gitreel versus FILE`: a friend sends a small file with
+  their yearly counts (no repo names, messages, emails or dates) and you get
+  one card comparing both years, with a score.
+- `gitreel badge`: a 900×300 SVG card for a GitHub profile README.
+- `gitreel team`: one card for everyone who committed to the scanned repos,
+  with a leaderboard and awards. Names need a yes; otherwise initials.
+
+### Changed
+
+- A card made on its own shows no `01 / 01` counter.
+
 ## [0.5.2] - 2026-12-08
 
 ### Changed
@@ -152,7 +167,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.4.0...v0.5.0

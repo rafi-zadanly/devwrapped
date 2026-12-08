@@ -6,6 +6,21 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Scan several folders at once: `--root ~/code,~/work`. The guided run asks
+  for folders the same way. A repo reached from two folders counts once.
+
+### Changed
+
+- The guided run checks answers as you type: folders must exist, the year
+  must be from 2005 to this year, and extra emails must look like emails.
+- The GitHub question in the guided run asks to look for your repos first;
+  the download is confirmed afterwards, with the list, the size and the
+  folder.
+
 ## [0.3.2] - 2026-12-08
 
 ### Fixed
@@ -109,7 +124,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.2.2...v0.3.0

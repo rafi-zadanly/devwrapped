@@ -104,25 +104,26 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
             .interact()?;
     }
     let gitlab = Forge::gitlab(None);
-    if scan.gitlab.is_none()
+    if scan.gitlab.is_empty()
         && gitlab.installed()
         && Confirm::with_theme(&ui)
             .with_prompt("Also look for your repos that are only on GitLab? (uses your glab login)")
             .default(false)
             .interact()?
     {
-        let host: String = Input::with_theme(&ui)
-            .with_prompt("GitLab host")
+        let hosts: String = Input::with_theme(&ui)
+            .with_prompt("GitLab hosts (comma-separated)")
             .default(gitlab.host().to_string())
-            .validate_with(|h: &String| -> Result<(), String> {
-                if h.trim().contains(char::is_whitespace) || h.trim().is_empty() {
-                    Err("Type a host such as gitlab.com or gitlab.example.com.".into())
+            .validate_with(|text: &String| -> Result<(), String> {
+                let hosts = split_list(text);
+                if hosts.is_empty() || hosts.iter().any(|h| h.contains(char::is_whitespace)) {
+                    Err("Type hosts such as gitlab.com, gitlab.example.com.".into())
                 } else {
                     Ok(())
                 }
             })
             .interact_text()?;
-        scan.gitlab = Some(host);
+        scan.gitlab = split_list(&hosts);
     }
 
     let (w, elapsed) = crate::scan_year(&scan, year)?;

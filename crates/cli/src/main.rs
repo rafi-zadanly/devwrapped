@@ -26,7 +26,7 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
                   no telemetry. Only --github, --gitlab and `update` go online: the first two download your \
                   repos through the GitHub or GitLab CLI, the last the latest gitreel release. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel --gitlab=git.corp.com   also read repos on your GitLab (needs glab)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel versus friend.json      compare your year with a friend's `gitreel share` file\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel --gitlab=git.corp.com   also read repos on your GitLab (needs glab; repeat for more hosts)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel versus friend.json      compare your year with a friend's `gitreel share` file\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -139,9 +139,18 @@ struct ScanArgs {
     github: bool,
     /// Also download and read your GitLab repos that are not on this machine.
     /// Uses your `glab` login. `--gitlab` means gitlab.com (or $GITLAB_HOST);
-    /// `--gitlab=gitlab.example.com` picks your own GitLab.
-    #[arg(long, global = true, num_args = 0..=1, require_equals = true, default_missing_value = "", value_name = "HOST")]
-    gitlab: Option<String>,
+    /// `--gitlab=gitlab.example.com` picks your own GitLab. Repeat it, or
+    /// separate hosts with commas, to read several.
+    #[arg(
+        long,
+        global = true,
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "",
+        value_delimiter = ',',
+        value_name = "HOST"
+    )]
+    gitlab: Vec<String>,
 }
 
 #[derive(Args, Clone)]
@@ -306,13 +315,21 @@ fn scan_repos(args: &ScanArgs, year: i32, everyone: bool) -> Result<gitreel_core
     if args.github {
         forges.push(forge::Forge::GitHub);
     }
-    if let Some(host) = &args.gitlab {
-        forges.push(forge::Forge::gitlab(Some(host)));
+    for host in &args.gitlab {
+        let f = forge::Forge::gitlab(Some(host));
+        if !forges.contains(&f) {
+            forges.push(f);
+        }
     }
     for f in &forges {
-        let extra = forge::fetch(f, year, &repos, interview::can_ask())?;
-        repos.extend(extra.repos);
-        emails.extend(extra.emails);
+        match forge::fetch(f, year, &repos, interview::can_ask()) {
+            Ok(extra) => {
+                repos.extend(extra.repos);
+                emails.extend(extra.emails);
+            }
+            Err(e) if forges.len() > 1 => eprintln!("Skipped {}: {e:#}", f.host()),
+            Err(e) => return Err(e),
+        }
     }
     if repos.is_empty() {
         bail!(
@@ -342,5 +359,16 @@ mod tests {
         let cli = super::Cli::parse_from(["gitreel", "export"]);
         let Some(super::Command::Export(args)) = cli.command else { panic!("expected export") };
         assert_eq!(args.theme, [gitreel_render::Theme::all()[0].id]);
+    }
+
+    #[test]
+    fn gitlab_takes_several_hosts() {
+        use clap::Parser;
+        let parse = |args: &[&str]| super::Cli::parse_from(args).scan.gitlab;
+        assert!(parse(&["gitreel"]).is_empty());
+        assert_eq!(parse(&["gitreel", "--gitlab"]), [""]);
+        assert_eq!(parse(&["gitreel", "--gitlab", "--gitlab=git.a.com"]), ["", "git.a.com"]);
+        assert_eq!(parse(&["gitreel", "--gitlab=git.a.com,git.b.com:8443"]), ["git.a.com", "git.b.com:8443"]);
+        assert_eq!(parse(&["gitreel", "export", "--gitlab=git.a.com"]), ["git.a.com"]);
     }
 }

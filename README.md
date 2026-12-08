@@ -154,11 +154,12 @@ and finishes with the slide picker. Any flag you pass (`--root`, `--year`,
 `--email`) skips its question. Piped or with `--json`, it only prints.
 
 ```bash
-gitreel                              # guided: asks folders, year, GitHub, themes, privacy
+gitreel                              # guided: asks folders, year, GitHub/GitLab, themes, privacy
 gitreel --root ~/code,~/work --year 2026  # pick the folders and the year
 gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
 gitreel --github                     # also read repos that are only on GitHub
+gitreel --gitlab=gitlab.example.com  # or on GitLab (gitlab.com with plain --gitlab)
 
 gitreel export                       # PNGs in ./gitreel-<year>
 gitreel export --out ~/Desktop/cards --theme poster
@@ -223,6 +224,26 @@ credential questions. Your GitHub noreply addresses count as your email, so
 commits made on github.com are yours too. Commits still count once, even when
 a repo is both on disk and on GitHub.
 
+### Repos on GitLab
+
+`--gitlab` does the same through the [GitLab CLI](https://gitlab.com/gitlab-org/cli)
+(`glab`), on gitlab.com or your own GitLab: `--gitlab=gitlab.example.com`
+(plain `--gitlab` uses `$GITLAB_HOST`, or gitlab.com). Any host works, with
+or without a port. The guided run asks when `glab` is installed, then asks
+for the host.
+
+- It lists the projects you are a member of with activity in the year, plus
+  the projects you pushed to, subgroups included, and leaves out the ones
+  already on this machine.
+- `glab repo clone` downloads them with the protocol and login you set up for
+  `glab` (SSH, or HTTPS with glab's credential helper), so gitreel never sees
+  a token. The cache is `~/.cache/gitreel/gitlab/<host>`.
+- Your GitLab noreply address and the emails on your GitLab profile count as
+  your email.
+- Sizes show only on projects where you have Reporter access or more.
+
+`--github` and `--gitlab` can be used together.
+
 ### Versus, badge and team
 
 Three single cards made to be shown next to other people. Each takes
@@ -249,8 +270,9 @@ The rules are in [docs/METRICS.md](docs/METRICS.md#versus).
 ## Privacy
 
 Nothing leaves your machine. Cards contain private details only when you say
-so. The only network access is `--github`, which downloads your own repos from
-GitHub, and `gitreel update`, which downloads the latest release. Neither
+so. The only network access is `--github` and `--gitlab`, which download your
+own repos from GitHub or GitLab, and `gitreel update`, which downloads the
+latest release. Neither
 uploads anything. The file `gitreel share` writes holds your name and yearly
 counts only, and goes nowhere unless you send it.
 

@@ -4,6 +4,7 @@ mod export;
 mod github;
 mod interview;
 mod preview;
+mod update;
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -21,10 +22,10 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
     about = "Your year in git, as shareable story cards. Local by default.",
     long_about = "Reads the git history of repos on this machine and turns your year into \
                   vertical story slides. Nothing leaves your computer: no network, no account, \
-                  no telemetry. Only --github goes online, to download your GitHub repos through \
-                  the GitHub CLI. Run without a subcommand to preview in the terminal; in an \
+                  no telemetry. Only --github and `update` go online: one downloads your GitHub repos \
+                  through the GitHub CLI, the other the latest gitreel release. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -52,6 +53,8 @@ enum Command {
     Themes,
     /// List the archetypes and the rule behind each one.
     Archetypes,
+    /// Update gitreel to the latest release from GitHub.
+    Update,
 }
 
 #[derive(Args, Clone)]
@@ -182,6 +185,7 @@ fn run() -> Result<()> {
         }
         Some(Command::Themes) => preview::themes(),
         Some(Command::Archetypes) => preview::archetypes(),
+        Some(Command::Update) => update::run()?,
     }
     Ok(())
 }

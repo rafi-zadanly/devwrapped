@@ -32,6 +32,10 @@ its SHA-256 checksum and puts one binary in `~/.local/bin` (Windows:
 `%LOCALAPPDATA%\Programs\gitreel`, added to your PATH). Set
 `GITREEL_INSTALL_DIR` to pick another folder.
 
+To update later, run `gitreel update`. It runs the same script into the
+folder gitreel is in, and does nothing when you already have the latest
+release.
+
 <details>
 <summary>Other ways: with Rust, by hand, or from source</summary>
 
@@ -167,6 +171,7 @@ gitreel export --redact              # safe for work repos
 gitreel demo                         # try every theme with made-up data
 gitreel themes                       # list themes
 gitreel archetypes                   # list archetypes
+gitreel update                       # install the latest release
 ```
 
 Without `--year`, gitreel wraps the current year, or last year during January.
@@ -212,7 +217,8 @@ a repo is both on disk and on GitHub.
 
 Nothing leaves your machine. Cards contain private details only when you say
 so. The only network access is `--github`, which downloads your own repos from
-GitHub and uploads nothing.
+GitHub, and `gitreel update`, which downloads the latest release. Neither
+uploads anything.
 
 1. **Preview first.** The terminal preview shows everything. Images come later.
 2. **Slide-by-slide consent.** When a slide would show a repo name, a file

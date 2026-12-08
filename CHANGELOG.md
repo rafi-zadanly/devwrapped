@@ -6,7 +6,7 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-08
+## [0.5.1] - 2026-12-08
 
 ### Added
 
@@ -140,8 +140,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.0...v0.6.0
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.3.1...v0.3.2

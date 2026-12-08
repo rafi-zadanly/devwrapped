@@ -100,6 +100,10 @@ pub struct Wrapped {
     pub collaborators: Collaborators,
     pub rhythm: Rhythm,
     pub moments: Moments,
+    /// The first commit of the year, which opens the story.
+    pub first_commit: Option<CommitMoment>,
+    /// The last commit counted: Dec 31's, or the latest one while the year runs.
+    pub last_commit: Option<CommitMoment>,
     pub shipping: Shipping,
     pub fun: FunFacts,
     /// The same numbers for the year before, when there were commits.
@@ -358,4 +362,5 @@ pub struct LastYear {
     pub commits: u32,
     pub active_days: u32,
     pub longest_streak: u32,
+    pub repos: u32,
 }

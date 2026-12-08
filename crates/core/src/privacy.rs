@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
-use crate::model::Wrapped;
+use crate::model::{CommitMoment, Wrapped};
 
 const MASK: char = '•';
 
@@ -80,8 +80,7 @@ impl Scanner {
     /// Returns how many fields were changed.
     pub fn scrub(&self, w: &mut Wrapped) -> usize {
         let mut changed = 0;
-        let moments = [&mut w.words.desperate, &mut w.habits.latest_night].into_iter().flatten();
-        for m in moments.chain(w.words.desperate_candidates.iter_mut()) {
+        for m in commit_moments(w) {
             changed += usize::from(self.mask_in_place(&mut m.subject));
             if let Some(repo) = &mut m.repo {
                 changed += usize::from(self.mask_in_place(repo));
@@ -121,6 +120,12 @@ pub fn mask_word(text: &str) -> String {
     text.chars().map(|c| if c.is_alphanumeric() { MASK } else { c }).collect()
 }
 
+/// Every single commit a card can quote.
+fn commit_moments(w: &mut Wrapped) -> impl Iterator<Item = &mut CommitMoment> {
+    let single = [&mut w.words.desperate, &mut w.habits.latest_night, &mut w.first_commit, &mut w.last_commit];
+    single.into_iter().flatten().chain(w.words.desperate_candidates.iter_mut())
+}
+
 // Hidden details are removed, not replaced with placeholders: a card that says
 // "repo A" or "••••" tells no story. Slides that only exist to show a name
 // (repos, collaborators) then have no data and are skipped.
@@ -130,6 +135,8 @@ pub fn hide_messages(w: &mut Wrapped) {
     w.words.desperate = None;
     w.words.desperate_candidates.clear();
     w.habits.latest_night = None;
+    w.first_commit = None;
+    w.last_commit = None;
     for big in w.moments.big_bang.iter_mut().chain(w.moments.purge.iter_mut()) {
         big.subject = None;
     }
@@ -141,8 +148,7 @@ pub fn hide_repo_names(w: &mut Wrapped) {
     w.repos.favorite = None;
     w.repos.abandoned = None;
     w.repos.all.clear();
-    let moments = [&mut w.words.desperate, &mut w.habits.latest_night].into_iter().flatten();
-    for m in moments.chain(w.words.desperate_candidates.iter_mut()) {
+    for m in commit_moments(w) {
         m.repo = None;
     }
     for big in w.moments.big_bang.iter_mut().chain(w.moments.purge.iter_mut()) {
@@ -167,7 +173,7 @@ pub fn hide_dates(w: &mut Wrapped) {
     if let Some(d) = &mut w.calendar.busiest_day {
         d.date = None;
     }
-    for m in [&mut w.words.desperate, &mut w.habits.latest_night].into_iter().flatten() {
+    for m in commit_moments(w) {
         m.date = None;
     }
     for r in w.repos.all.iter_mut().chain(w.repos.favorite.iter_mut()).chain(w.repos.abandoned.iter_mut()) {
@@ -217,17 +223,14 @@ fn mask_path(path: &str) -> String {
 /// repos and collaborators slides stay, because each masked name is still one
 /// real repo or person.
 pub fn mask_names(w: &mut Wrapped) {
-    let moments = [&mut w.words.desperate, &mut w.habits.latest_night].into_iter().flatten();
-    let moment_repos = moments.chain(w.words.desperate_candidates.iter_mut()).filter_map(|m| m.repo.as_mut());
+    for repo in commit_moments(w).filter_map(|m| m.repo.as_mut()) {
+        *repo = mask_name(repo);
+    }
     let repos = w.repos.favorite.iter_mut().chain(w.repos.abandoned.iter_mut()).chain(w.repos.all.iter_mut());
     let big_repos = w.moments.big_bang.iter_mut().chain(w.moments.purge.iter_mut()).filter_map(|b| b.repo.as_mut());
     let hot_repo = w.moments.hot_file.iter_mut().filter_map(|h| h.repo.as_mut());
-    let names = repos
-        .map(|r| &mut r.name)
-        .chain(moment_repos)
-        .chain(big_repos)
-        .chain(hot_repo)
-        .chain(w.shipping.new_project_names.iter_mut());
+    let names =
+        repos.map(|r| &mut r.name).chain(big_repos).chain(hot_repo).chain(w.shipping.new_project_names.iter_mut());
     for name in names {
         *name = mask_name(name);
     }
@@ -301,6 +304,8 @@ mod tests {
             "render engine",
             "cart.service",
             "demo@example.com",
+            "nvim: new year",
+            "dotfiles",
         ];
         for secret in secrets {
             assert!(!json.contains(secret), "{secret} leaked");

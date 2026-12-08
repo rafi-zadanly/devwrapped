@@ -8,7 +8,7 @@
 
 mod highlights;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::archetype;
 use crate::date::{Date, Weekday};
@@ -61,6 +61,8 @@ pub fn compute(scan: &ScanResult, today: Date) -> Wrapped {
         collaborators,
         rhythm,
         moments: highlights::moments(&commits, scan),
+        first_commit: commits.first().map(|c| moment(c, scan)),
+        last_commit: commits.last().filter(|_| commits.len() > 1).map(|c| moment(c, scan)),
         shipping: highlights::shipping(&commits, scan),
         fun: highlights::fun_facts(&commits),
         previous: last_year(scan),
@@ -77,11 +79,13 @@ fn last_year(scan: &ScanResult) -> Option<LastYear> {
     let year = scan.year - 1;
     let days = daily_counts(&scan.previous, year);
     let commits: u32 = days.iter().sum();
+    let repos = scan.previous.iter().filter(|c| c.time.date.year == year).map(|c| c.repo);
     (commits > 0).then(|| LastYear {
         year,
         commits,
         active_days: days.iter().filter(|&&n| n > 0).count() as u32,
         longest_streak: longest_run(&days).map_or(0, |(_, len)| len as u32),
+        repos: repos.collect::<HashSet<_>>().len() as u32,
     })
 }
 
@@ -400,6 +404,15 @@ mod tests {
         assert_eq!(w.words.desperate.unwrap().subject, "WHY!!!");
         assert_eq!(w.habits.latest_night.unwrap().clock, "02:07");
         assert_eq!(w.repos.favorite.unwrap().name, "api");
+        assert_eq!(w.first_commit.unwrap().subject, "feat: dashboard");
+        assert_eq!(w.last_commit.unwrap().subject, "add cache");
+    }
+
+    #[test]
+    fn a_single_commit_has_no_separate_last_commit() {
+        let w = compute(&scan(vec![commit(0, Date::new(2026, 3, 1), 10, "init")]), Date::new(2026, 12, 31));
+        assert!(w.first_commit.is_some());
+        assert!(w.last_commit.is_none());
     }
 
     #[test]

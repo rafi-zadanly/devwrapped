@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-08
+
+### Added
+
+- `--gitlab` takes several hosts: repeat it (`--gitlab --gitlab=git.work.com`)
+  or separate hosts with commas. The guided run asks for comma-separated
+  hosts. When one host fails, gitreel skips it and reads the others.
+
 ## [0.5.4] - 2026-12-08
 
 ### Added
@@ -176,7 +184,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.1...v0.5.2

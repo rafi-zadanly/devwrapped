@@ -79,10 +79,14 @@ pub fn fetch(year: i32, local: &[FoundRepo], ask: bool) -> Result<Extra> {
     Ok(Extra { repos, emails })
 }
 
+/// True when the GitHub CLI can run.
+pub fn gh_installed() -> bool {
+    Command::new("gh").arg("--version").stdout(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
 /// Make sure `gh` is installed and logged in, offering to log in at a terminal.
 fn ensure_login(ask: bool) -> Result<()> {
-    let installed = Command::new("gh").arg("--version").stdout(Stdio::null()).status().is_ok_and(|s| s.success());
-    if !installed {
+    if !gh_installed() {
         bail!("--github needs the GitHub CLI. Install it from https://cli.github.com, then run `gh auth login`.");
     }
     let logged_in = || Command::new("gh").args(["auth", "status"]).stdout(Stdio::null()).stderr(Stdio::null()).status();

@@ -9,7 +9,7 @@ use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Confirm, Input, MultiSelect, Select};
 use gitreel_render::Theme;
 
-use crate::{ExportArgs, Format, ScanArgs, export, preview};
+use crate::{ExportArgs, Format, ScanArgs, export, github, preview};
 
 /// Scan options the user already gave as flags, so the interview skips them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -42,8 +42,7 @@ pub fn can_ask() -> bool {
 
 pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
     let ui = ColorfulTheme::default();
-    let privacy = if scan.github { "Only --github goes online." } else { "Nothing leaves this computer." };
-    preview::status(&format!("A few questions, then your cards. {privacy}\n"));
+    preview::status("A few questions, then your cards. Nothing leaves this computer.\n");
 
     let mut scan = scan.clone();
     let mut year = year;
@@ -63,6 +62,13 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
             .allow_empty(true)
             .interact_text()?;
         scan.emails.extend(split_list(&emails));
+    }
+    // Offered only when gh is there to do it; --github says how without it.
+    if !scan.github && github::gh_installed() {
+        scan.github = Confirm::with_theme(&ui)
+            .with_prompt("Also download your repos that are only on GitHub? (uses your gh login)")
+            .default(false)
+            .interact()?;
     }
 
     let (w, elapsed) = crate::scan_year(&scan, year)?;

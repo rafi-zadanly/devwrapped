@@ -150,7 +150,7 @@ and finishes with the slide picker. Any flag you pass (`--root`, `--year`,
 `--email`) skips its question. Piped or with `--json`, it only prints.
 
 ```bash
-gitreel                              # guided: asks folder, year, themes, privacy
+gitreel                              # guided: asks folder, year, GitHub, themes, privacy
 gitreel --root ~/code --year 2026    # pick the folder and the year
 gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
@@ -188,7 +188,8 @@ it scans just that repo.
 ### Repos that are only on GitHub
 
 A repo you deleted from your laptop still has your year in it. `--github`
-finds them through the [GitHub CLI](https://cli.github.com):
+finds them through the [GitHub CLI](https://cli.github.com). The guided run
+asks about it when `gh` is installed.
 
 1. It checks that `gh` is installed and logged in. At a terminal it offers to
    run `gh auth login` for you.

@@ -8,12 +8,10 @@ use crate::model::Wrapped;
 #[serde(rename_all = "kebab-case")]
 pub enum SlideKind {
     Commits,
-    Rhythm,
     Words,
     Heatmap,
     Habits,
     Moments,
-    Churn,
     Shipping,
     Repos,
     Languages,
@@ -24,14 +22,12 @@ pub enum SlideKind {
 
 impl SlideKind {
     /// Story order. The archetype is the finale.
-    pub const ALL: [SlideKind; 13] = [
+    pub const ALL: [SlideKind; 11] = [
         SlideKind::Commits,
-        SlideKind::Rhythm,
         SlideKind::Words,
         SlideKind::Heatmap,
         SlideKind::Habits,
         SlideKind::Moments,
-        SlideKind::Churn,
         SlideKind::Shipping,
         SlideKind::Repos,
         SlideKind::Languages,
@@ -43,14 +39,12 @@ impl SlideKind {
     pub fn id(self) -> &'static str {
         match self {
             SlideKind::Commits => "commits",
-            SlideKind::Rhythm => "rhythm",
             SlideKind::Moments => "moments",
             SlideKind::Shipping => "shipping",
             SlideKind::FunFacts => "fun-facts",
             SlideKind::Words => "words",
             SlideKind::Heatmap => "heatmap",
             SlideKind::Habits => "habits",
-            SlideKind::Churn => "churn",
             SlideKind::Repos => "repos",
             SlideKind::Languages => "languages",
             SlideKind::Collaborators => "collaborators",
@@ -61,14 +55,12 @@ impl SlideKind {
     pub fn title(self) -> &'static str {
         match self {
             SlideKind::Commits => "Year in commits",
-            SlideKind::Rhythm => "Month by month",
-            SlideKind::Moments => "Big moments",
+            SlideKind::Moments => "Write, delete, repeat",
             SlideKind::Shipping => "Shipped",
             SlideKind::FunFacts => "Fun facts",
             SlideKind::Words => "Favorite word",
             SlideKind::Heatmap => "Heatmap",
             SlideKind::Habits => "Time habits",
-            SlideKind::Churn => "Deleted vs written",
             SlideKind::Repos => "Favorite & abandoned repos",
             SlideKind::Languages => "Language journey",
             SlideKind::Collaborators => "Collaborators",
@@ -88,15 +80,11 @@ impl SlideKind {
         match self {
             SlideKind::Commits | SlideKind::Heatmap | SlideKind::Habits | SlideKind::Archetype => true,
             SlideKind::Words => w.words.favorite.is_some() || w.words.fix_commits > 0,
-            SlideKind::Churn => w.churn.total.added + w.churn.total.deleted > 0,
             SlideKind::Repos => w.repos.favorite.is_some(),
             SlideKind::Languages => !w.languages.top.is_empty(),
             SlideKind::Collaborators => !w.collaborators.co_authors.is_empty() || !w.collaborators.teammates.is_empty(),
-            SlideKind::Rhythm => w.rhythm.by_month.iter().filter(|&&n| n > 0).count() >= 2,
-            SlideKind::Moments => {
-                let m = &w.moments;
-                m.big_bang.is_some() || m.purge.is_some() || m.hot_file.is_some()
-            }
+            // Totals need line counts; the hot file needs only file paths.
+            SlideKind::Moments => w.churn.total.added + w.churn.total.deleted > 0 || w.moments.hot_file.is_some(),
             SlideKind::Shipping => {
                 let s = &w.shipping;
                 s.new_projects > 0 || s.releases > 0 || !s.types.is_empty()
@@ -118,6 +106,10 @@ impl SlideKind {
             }
         };
         match self {
+            SlideKind::Commits => {
+                moment(&w.first_commit);
+                moment(&w.last_commit);
+            }
             SlideKind::Words => moment(&w.words.desperate),
             SlideKind::Habits => moment(&w.habits.latest_night),
             SlideKind::Repos => {
@@ -142,13 +134,7 @@ impl SlideKind {
             SlideKind::Shipping => {
                 out.extend(w.shipping.new_project_names.iter().take(3).cloned().map(Sensitive::RepoName));
             }
-            SlideKind::Commits
-            | SlideKind::Rhythm
-            | SlideKind::Heatmap
-            | SlideKind::Churn
-            | SlideKind::Languages
-            | SlideKind::FunFacts
-            | SlideKind::Archetype => {}
+            SlideKind::Heatmap | SlideKind::Languages | SlideKind::FunFacts | SlideKind::Archetype => {}
         }
         out
     }

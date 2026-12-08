@@ -1,117 +1,115 @@
-//! Highlight slides: month by month, big moments, shipping and fun facts.
+//! Highlight slides: write and delete, shipping and fun facts.
 //!
 //! Layouts follow the same frame as the core slides: an eyebrow at y = 430,
 //! a hero below it, and content that ends above y = 1700.
 
-use gitreel_core::date::{long_month_name, short_month_name};
-use gitreel_core::model::BigCommit;
+use gitreel_core::model::{BigCommit, HotFile};
 use gitreel_core::slides::fun_fact_count;
 
 use super::{BOTTOM, Ctx, int, pct, plural};
 use crate::svg::Anchor;
 use crate::theme::{CONTENT_W, MARGIN, Style, W};
 
-// ── Month by month ─────────────────────────────────────────────────────────
+// ── Big moments ────────────────────────────────────────────────────────────
 
-pub(super) fn rhythm(c: &mut Ctx) {
-    let r = &c.w.rhythm;
-    c.eyebrow(430.0, "Your biggest month");
-    let Some(best) = r.best_month else { return };
-    let hero = c.hero_color();
-    let size = c.hero(MARGIN - 6.0, 660.0, long_month_name(best), 230.0, CONTENT_W, hero, Anchor::Start);
-    let fg = c.p.fg;
-    let muted = c.p.muted;
-    let line = format!("{} — more than any other month.", plural(u64::from(r.by_month[best]), "commit", "commits"));
-    c.para(MARGIN, 660.0 + (size * 0.25).max(40.0) + 30.0, &line, 40.0, fg, CONTENT_W, 2, Anchor::Start);
-
-    // Twelve bars; the best month in the accent color.
-    let (top, base) = (930.0, 1290.0);
-    let max = r.by_month.iter().copied().max().unwrap_or(0).max(1) as f32;
-    let colw = CONTENT_W / 12.0;
-    let bar = colw * 0.62;
-    let accent = if c.t.style == Style::Poster { c.p.fg } else { c.p.accent };
-    let radius = if c.t.style == Style::Poster { 0.0 } else { 8.0 };
-    for (i, &n) in r.by_month.iter().enumerate() {
-        let x = MARGIN + i as f32 * colw + (colw - bar) / 2.0;
-        let h = if n == 0 { 6.0 } else { 12.0 + (base - top - 12.0) * n as f32 / max };
-        let (color, op) = if i == best { (accent, 1.0) } else { (fg, 0.28) };
-        c.svg.rect(x, base - h, bar, h, radius, color, op);
-        let label = &short_month_name(i)[..1];
-        c.svg.text(
-            x + bar / 2.0,
-            base + 44.0,
-            c.t.mono,
-            26.0,
-            if i == best { fg } else { muted },
-            Anchor::Middle,
-            label,
-        );
+pub(super) fn moments(c: &mut Ctx) {
+    let w = c.w;
+    c.eyebrow(430.0, "Write, delete, repeat");
+    let mut y = c.floor;
+    let ch = &w.churn;
+    if ch.total.added + ch.total.deleted > 0 {
+        y = totals(c, y);
     }
-
-    // The comeback, or a note about never stopping.
-    let top = 1420.0;
-    match &r.comeback {
-        Some(cb) => {
-            c.panel(MARGIN, top, CONTENT_W, BOTTOM - top);
-            let pad = 48.0;
-            let lc = c.label_color();
-            c.svg.text(MARGIN + pad, top + 66.0, c.t.label, 26.0, lc, Anchor::Start, "The comeback");
-            let face = c.t.display;
-            let s = 76.0 * c.t.display_scale.min(1.1);
-            let headline = format!("{} days off", int(u64::from(cb.days_off)));
-            c.svg.text(MARGIN + pad, top + 66.0 + s * 1.05, face, s, fg, Anchor::Start, &headline);
-            let back = match cb.back_on {
-                Some(d) => format!("Back on {}, with {} that first week.", d.short(), commits(cb.commits_first_week)),
-                None => format!("Then {} in the first week back.", commits(cb.commits_first_week)),
-            };
-            let inner = CONTENT_W - 2.0 * pad;
-            c.para(MARGIN + pad, top + 66.0 + s * 1.05 + 62.0, &back, 32.0, muted, inner, 2, Anchor::Start);
+    let m = &w.moments;
+    let add_color = c.hero_color();
+    let del_color = if c.t.style == Style::Poster { c.p.fg } else { c.p.accent2 };
+    let rows = [
+        m.big_bang.as_ref().map(|b| (b, format!("+{}", int(b.added)), add_color, "added in one commit")),
+        m.purge.as_ref().map(|b| (b, format!("−{}", int(b.deleted)), del_color, "deleted in one commit")),
+    ];
+    let floor = if m.hot_file.is_some() { BOTTOM - HOT_FILE_H - 30.0 } else { BOTTOM };
+    for (big, number, color, caption) in rows.into_iter().flatten() {
+        if y + BIG_ROW_H > floor {
+            break;
         }
-        None => {
-            let line = "You never took more than two weeks off. Not once.";
-            c.para(MARGIN, top + 100.0, line, 40.0, muted, CONTENT_W, 2, Anchor::Start);
-        }
+        big_commit(c, y, big, &number, caption, color);
+        y += BIG_ROW_H;
+    }
+    if let Some(hot) = &m.hot_file {
+        hot_file(c, (y + 40.0).max(BOTTOM - HOT_FILE_H), hot);
     }
 }
+
+const HOT_FILE_H: f32 = 270.0;
+/// Height of one biggest-commit row.
+const BIG_ROW_H: f32 = 130.0;
 
 fn commits(n: u32) -> String {
     plural(u64::from(n), "commit", "commits")
 }
 
-// ── Big moments ────────────────────────────────────────────────────────────
+/// Lines written and deleted all year, and the ratio between them.
+/// Returns the y where the next block may start.
+fn totals(c: &mut Ctx, top: f32) -> f32 {
+    let ch = &c.w.churn;
+    let face = c.t.display;
+    let add_color = c.hero_color();
+    let del_color = if c.t.style == Style::Poster { c.p.fg } else { c.p.accent2 };
+    let (fg, muted) = (c.p.fg, c.p.muted);
 
-pub(super) fn moments(c: &mut Ctx) {
-    let m = &c.w.moments;
-    c.eyebrow(430.0, "Your biggest moments");
-    let mut y = c.floor + 40.0;
-    if let Some(big) = &m.big_bang {
-        let color = c.hero_color();
-        y = big_commit(c, y, big, &format!("+{}", int(big.added)), "lines added in a single commit", color);
-    }
-    if let Some(big) = &m.purge {
-        let color = if c.t.style == Style::Poster { c.p.fg } else { c.p.accent2 };
-        y = big_commit(c, y + 90.0, big, &format!("−{}", int(big.deleted)), "lines deleted in a single commit", color);
-    }
+    let added = format!("+{}", int(ch.total.added));
+    let deleted = format!("−{}", int(ch.total.deleted));
+    let max = 150.0 * c.t.display_scale;
+    let size = face.fit(&added, CONTENT_W, max, 60.0).min(face.fit(&deleted, CONTENT_W, max, 60.0));
+    let first = top + 30.0 + face.font.cap_height(size);
+    let size = c.display_size(size, first);
+    let extra = c.glow_attr();
+    c.svg.text_with(MARGIN - 6.0, first, face, size, add_color, Anchor::Start, &added, &extra);
+    c.svg.text(MARGIN, first + 52.0, c.t.body, 32.0, muted, Anchor::Start, "lines written");
+    let second = first + 84.0 + face.font.cap_height(size);
+    c.svg.text_with(MARGIN - 6.0, second, face, size, del_color, Anchor::Start, &deleted, &extra);
+    c.svg.text(MARGIN, second + 52.0, c.t.body, 32.0, muted, Anchor::Start, "lines deleted");
 
-    let Some(hot) = &m.hot_file else {
-        // Without the file panel (hidden or no data), close with how big these moments were.
-        let churn = &c.w.churn.total;
-        let moved: u64 = m.big_bang.iter().chain(m.purge.iter()).map(|b| b.added + b.deleted).sum();
-        let total = churn.added + churn.deleted;
-        if total > 0 && y + 200.0 < BOTTOM {
-            let count = if m.big_bang.is_some() && m.purge.is_some() { "Those two commits" } else { "That one commit" };
-            let share = moved as f64 / total as f64;
-            let line = format!("{count} alone are {} of every line you changed this year.", pct(share));
-            let fg = c.p.fg;
-            c.para(MARGIN, BOTTOM - 70.0, &line, 40.0, fg, CONTENT_W, 2, Anchor::Start);
-        }
-        return;
+    let ratio = (ch.delete_ratio * 100.0).round();
+    let line = if ch.total.added == 0 {
+        "Pure deletion. The best code is no code.".to_string()
+    } else if ratio >= 100.0 {
+        format!("You deleted more than you wrote: {ratio:.0} lines gone for every 100 added.")
+    } else {
+        format!("You deleted {ratio:.0} lines for every 100 you wrote.")
     };
-    const HOT_FILE_H: f32 = 270.0;
-    let top = (y + 80.0).max(BOTTOM - HOT_FILE_H);
-    if BOTTOM - top < HOT_FILE_H - 10.0 {
-        return;
+    let after = c.para(MARGIN, second + 124.0, &line, 40.0, fg, CONTENT_W, 2, Anchor::Start);
+    c.svg.line(MARGIN, after + 10.0, W - MARGIN, after + 10.0, fg, 2.0, 0.25);
+    after + 40.0
+}
+
+/// One big commit as a row: the number on the left, what it was on the right.
+fn big_commit(c: &mut Ctx, top: f32, big: &BigCommit, number: &str, caption: &str, color: &'static str) {
+    let face = c.t.display;
+    let value_w = 330.0;
+    let size = face.fit(number, value_w - 30.0, 96.0 * c.t.display_scale, 40.0);
+    let baseline = top + 20.0 + face.font.cap_height(size);
+    c.svg.text(MARGIN - 4.0, baseline, face, size, color, Anchor::Start, number);
+    let (fg, muted, mono) = (c.p.fg, c.p.muted, c.mono());
+    let x = MARGIN + value_w;
+    let width = CONTENT_W - value_w;
+    let mut y = top + 34.0;
+    c.svg.text(x, y, c.t.body, 32.0, fg, Anchor::Start, caption);
+    if let Some(subject) = &big.subject {
+        y += 42.0;
+        let subject = mono.truncate(&format!("“{subject}”"), 26.0, width);
+        c.svg.text(x, y, mono, 26.0, muted, Anchor::Start, &subject);
     }
+    let meta: Vec<String> = big.date.map(|d| d.short()).into_iter().chain(big.repo.clone()).collect();
+    if !meta.is_empty() {
+        y += 36.0;
+        let line = mono.truncate(&meta.join("  ·  "), 24.0, width);
+        c.svg.text(x, y, mono, 24.0, muted, Anchor::Start, &line);
+    }
+}
+
+/// The file edited in the most commits, in a panel from `top` to the content floor.
+fn hot_file(c: &mut Ctx, top: f32, hot: &HotFile) {
     let pad = 48.0;
     let inner = CONTENT_W - 2.0 * pad;
     c.panel(MARGIN, top, CONTENT_W, BOTTOM - top);
@@ -130,33 +128,6 @@ pub(super) fn moments(c: &mut Ctx) {
     }
     let meta = c.t.body.truncate(&meta, 32.0, inner);
     c.svg.text(MARGIN + pad, top + 222.0, c.t.body, 32.0, muted, Anchor::Start, &meta);
-}
-
-/// One big commit, drawn below `top`: the number, what it means, and the commit itself.
-/// Returns the baseline of the last line.
-fn big_commit(c: &mut Ctx, top: f32, big: &BigCommit, number: &str, caption: &str, color: &'static str) -> f32 {
-    let face = c.t.display;
-    let size = face.fit(number, CONTENT_W, 150.0 * c.t.display_scale, 60.0);
-    let y = top + face.font.cap_height(size);
-    let extra = c.glow_attr();
-    c.svg.text_with(MARGIN - 6.0, y, face, size, color, Anchor::Start, number, &extra);
-    let fg = c.p.fg;
-    let muted = c.p.muted;
-    let mut y = y + 58.0;
-    c.svg.text(MARGIN, y, c.t.body, 34.0, fg, Anchor::Start, caption);
-    if let Some(subject) = &big.subject {
-        y += 54.0;
-        let mono = c.mono();
-        let subject = mono.truncate(&format!("“{subject}”"), 32.0, CONTENT_W);
-        c.svg.text(MARGIN, y, mono, 32.0, muted, Anchor::Start, &subject);
-    }
-    let meta: Vec<String> = big.date.map(|d| d.short()).into_iter().chain(big.repo.clone()).collect();
-    if !meta.is_empty() {
-        y += 44.0;
-        let line = c.mono().truncate(&meta.join("  ·  "), 26.0, CONTENT_W);
-        c.svg.text(MARGIN, y, c.mono(), 26.0, muted, Anchor::Start, &line);
-    }
-    y
 }
 
 /// The longest end of `path` that `fits`, starting at a folder boundary, with `…/` in front.

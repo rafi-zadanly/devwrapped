@@ -30,7 +30,7 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 | `crates/core/src/scan.rs` | Reading commits with `gix` into a `ScanResult` |
 | `crates/core/src/model.rs` | Every data type: `CommitRecord`, `ScanResult`, `Wrapped` |
 | `crates/core/src/metrics/mod.rs` | Core numbers: totals, words, calendar, habits, churn, repos, languages, people |
-| `crates/core/src/metrics/highlights.rs` | Story extras: month by month, big moments, shipping, fun facts |
+| `crates/core/src/metrics/highlights.rs` | Story extras: biggest month and longest break, big moments, shipping, fun facts |
 | `crates/core/src/archetype.rs` | Archetype rules and thresholds |
 | `crates/core/src/privacy.rs` | Secret scanner, `mask_names`, and the `hide_*` / `redact` functions |
 | `crates/core/src/slides.rs` | Which slides exist, when each has data, what each reveals |

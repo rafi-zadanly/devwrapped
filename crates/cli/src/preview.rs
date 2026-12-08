@@ -66,26 +66,23 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                         p.longest_streak
                     );
                 }
-            }
-            SlideKind::Rhythm => {
-                let r = &w.rhythm;
-                if let Some(best) = r.best_month {
-                    println!(
-                        "   best month {ACCENT}{}{ACCENT:#} ({} commits)",
-                        long_month_name(best),
-                        r.by_month[best]
-                    );
-                }
-                println!("   {}  {DIM}Jan → Dec{DIM:#}", sparkline(&r.by_month));
-                if let Some(cb) = &r.comeback {
-                    let back = cb.back_on.map(|d| format!(", back on {}", d.short())).unwrap_or_default();
-                    println!(
-                        "   comeback after {} days off{back} · {} commits that week",
-                        cb.days_off, cb.commits_first_week
-                    );
+                for (label, m) in [("first", &w.first_commit), ("last", &w.last_commit)] {
+                    if let Some(m) = m {
+                        let when = m.date.map_or_else(|| m.weekday.name().to_string(), |d| d.short());
+                        println!("   {DIM}{label} commit {when} “{}”{DIM:#}", m.subject);
+                    }
                 }
             }
             SlideKind::Moments => {
+                let c = &w.churn;
+                if c.total.added + c.total.deleted > 0 {
+                    println!(
+                        "   {ACCENT}+{}{ACCENT:#} / {PINK}−{}{PINK:#} lines · deleted {:.0} per 100 written",
+                        int(c.total.added),
+                        int(c.total.deleted),
+                        c.delete_ratio * 100.0
+                    );
+                }
                 let m = &w.moments;
                 for (label, big, n) in [("big bang", &m.big_bang, '+'), ("purge", &m.purge, '−')] {
                     if let Some(b) = big {
@@ -157,35 +154,32 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                     };
                     println!("   longest streak {ACCENT}{} days{ACCENT:#}{range}", s.days);
                 }
+                let r = &w.rhythm;
+                if let Some(best) = r.best_month {
+                    println!(
+                        "   best month {ACCENT}{}{ACCENT:#} ({} commits)",
+                        long_month_name(best),
+                        r.by_month[best]
+                    );
+                }
+                if let Some(cb) = &r.comeback {
+                    let back = cb.back_on.map(|d| format!(", back on {}", d.short())).unwrap_or_default();
+                    println!("   longest break {} days{back}", cb.days_off);
+                }
             }
             SlideKind::Habits => {
                 let h = &w.habits;
                 println!(
-                    "   peak hour {ACCENT}{:02}:00{ACCENT:#} · {}s · {} after 10 p.m.",
+                    "   peak hour {ACCENT}{:02}:00{ACCENT:#} · {}s · {} after 10 p.m. · {} on weekends",
                     h.peak_hour,
                     h.peak_weekday.name(),
-                    pct(h.night_share)
+                    pct(h.night_share),
+                    pct(h.weekend_share)
                 );
                 println!("   {}  {DIM}00 → 23{DIM:#}", sparkline(&h.by_hour));
                 if let Some(m) = &h.latest_night {
                     println!("   {DIM}latest night commit {} “{}”{DIM:#}", m.clock, m.subject);
                 }
-            }
-            SlideKind::Churn => {
-                let c = &w.churn;
-                println!(
-                    "   {ACCENT}+{}{ACCENT:#} / {PINK}−{}{PINK:#} lines · deleted {:.0} per 100 written",
-                    int(c.total.added),
-                    int(c.total.deleted),
-                    c.delete_ratio * 100.0
-                );
-                let q: Vec<String> = c
-                    .by_quarter
-                    .iter()
-                    .enumerate()
-                    .map(|(i, q)| format!("Q{} +{}/−{}", i + 1, int(q.added), int(q.deleted)))
-                    .collect();
-                println!("   {DIM}{}{DIM:#}", q.join("  "));
             }
             SlideKind::Repos => {
                 if let Some(f) = &w.repos.favorite {

@@ -44,6 +44,7 @@ Jan 1 counts as Jan 1, 01:30, even though it was still Dec 31 in UTC.
 | Office hours | Monday–Friday, 09:00 to 17:59 |
 | Weekend | Saturday and Sunday |
 | Latest night commit | the commit deepest into the night, counting 22:00 as early and 04:59 as latest |
+| First and last commit | the earliest and latest commit of the year; the last one is shown only when it is a different commit |
 
 ## Words
 
@@ -98,7 +99,7 @@ for a root commit), without rename detection. A file is skipped when:
 The **delete ratio** is deleted ÷ added. The **cleanup quarter** is the quarter
 with the highest ratio.
 
-`--fast` skips this step entirely; the churn and language slides then have no data.
+`--fast` skips this step entirely; the line counts and language slides then have no data.
 
 ## Repos
 
@@ -126,10 +127,11 @@ Codex, Devin, Aider, …) are not collaborators and are left out.
 
 The scan also reads your commits from the year before, with the same rules but
 without line counts. The commits slide and the summary show the change in
-commit count, such as `+38% vs 2025`. There is no comparison when the year
-before has no commits.
+commit count, such as `+38% vs 2025`. The archetype slide adds the change in
+active days, longest streak and active repos. There is no comparison when the
+year before has no commits.
 
-## Month by month
+## Biggest month and longest break
 
 - **Biggest month**: most commits; ties go to the earlier month.
 - **The comeback**: the longest gap between two active days, shown only when it

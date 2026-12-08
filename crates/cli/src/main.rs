@@ -69,7 +69,7 @@ struct ScanArgs {
     /// Folder names to skip, in addition to node_modules, target, vendor, ….
     #[arg(long, global = true, value_name = "NAME")]
     skip: Vec<String>,
-    /// Skip line counting for a faster scan (no churn or language slides).
+    /// Skip line counting for a faster scan (no line counts or language slide).
     #[arg(long, global = true)]
     fast: bool,
 }

@@ -93,19 +93,17 @@ that story, one moment per slide.
 
 | # | Slide | What it shows |
 | --- | --- | --- |
-| 1 | Year in commits | Total commits, the change since last year, your biggest day |
-| 2 | Month by month | Your biggest month, and your comeback after the longest break |
-| 3 | Favorite word | The word you used most, how often you wrote “fix”, your most desperate commit |
-| 4 | Heatmap | Every day of the year, with your longest streak outlined |
-| 5 | Time habits | Your peak hour and weekday on a 24-hour clock, and your share of late-night commits |
-| 6 | Big moments | Your biggest addition, your biggest deletion, the file you couldn't leave alone |
-| 7 | Deleted vs written | Lines added and deleted per quarter, and your cleanup season |
-| 8 | Shipped | New projects, release tags, and your commits by type |
-| 9 | Repos | Your ride-or-die repo and the one that went quiet |
-| 10 | Language journey | The language you started the year in and the one you ended in |
-| 11 | Collaborators | Co-authors and the people committing next to you |
-| 12 | Fun facts | Rapid-fire hours, time zones, holiday commits, reverts, WIPs |
-| 13 | Archetype | One nickname, earned by an explainable rule |
+| 1 | Year in commits | Total commits, the change since last year, your biggest day, your first and last commit |
+| 2 | Favorite word | The word you used most, how often you wrote “fix”, your most desperate commit |
+| 3 | Heatmap | Every day of the year, your longest streak, your biggest month and your longest break |
+| 4 | Time habits | Your peak hour and weekday on a 24-hour clock, late-night and weekend shares |
+| 5 | Write, delete, repeat | Lines written and deleted, your biggest single commits, the file you couldn't leave alone |
+| 6 | Shipped | New projects, release tags, and your commits by type |
+| 7 | Repos | Your ride-or-die repo and the one that went quiet |
+| 8 | Language journey | The language you started the year in and the one you ended in |
+| 9 | Collaborators | Co-authors and the people committing next to you |
+| 10 | Fun facts | Rapid-fire hours, time zones, holiday commits, reverts, WIPs |
+| 11 | Archetype | One nickname, earned by an explainable rule, and how you compare with last year |
 
 Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link

@@ -82,6 +82,7 @@ fn portrait(c: &mut Card, footer: Option<&str>) {
     }
 
     year_strip(c, w / 2.0, top + 2.0 * th + gap + 50.0, inner, 18.0);
+    strip_label(c, m, h - 72.0, 22.0);
 
     if let Some(text) = footer {
         c.svg.text(w - m, h - 72.0, t.label, 22.0, p.muted, Anchor::End, text);
@@ -114,7 +115,15 @@ fn wide(c: &mut Card, footer: Option<&str>) {
         stat_tile(c, x, y, tw, th, value, label);
     }
 
-    year_strip(c, w / 2.0, 446.0, inner, 16.0);
+    // The paper frame sits 46 px from the bottom edge; the label stays above it.
+    year_strip(c, w / 2.0, 434.0, inner, 16.0);
+    strip_label(c, m, 572.0, 16.0);
+}
+
+/// Says what the year strip is, since it has no axis.
+fn strip_label(c: &mut Card, x: f32, y: f32, size: f32) {
+    let text = format!("Every day of {}  ·  {} active", c.w.year, int(u64::from(c.w.totals.active_days)));
+    c.svg.text(x, y, c.t.label, size, c.p.muted, Anchor::Start, &text);
 }
 
 /// A display size that fits `width` and whose capital letters stay under `max_cap` px.

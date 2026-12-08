@@ -1,7 +1,7 @@
 //! Slide layouts. One moment per slide: a label, a hero, and one visual.
 //!
 //! This file holds the shared drawing context and the core slides. The
-//! highlight slides (rhythm, moments, shipping, fun facts) are in [`highlights`].
+//! highlight slides (moments, shipping, fun facts) are in [`highlights`].
 
 mod highlights;
 
@@ -191,14 +191,12 @@ pub(crate) fn vs_last_year(w: &Wrapped) -> Option<String> {
 pub(crate) fn render(ctx: &mut Ctx, kind: SlideKind) {
     match kind {
         SlideKind::Commits => commits(ctx),
-        SlideKind::Rhythm => highlights::rhythm(ctx),
         SlideKind::Moments => highlights::moments(ctx),
         SlideKind::Shipping => highlights::shipping(ctx),
         SlideKind::FunFacts => highlights::fun_facts(ctx),
         SlideKind::Words => words(ctx),
         SlideKind::Heatmap => heatmap(ctx),
         SlideKind::Habits => habits(ctx),
-        SlideKind::Churn => churn(ctx),
         SlideKind::Repos => repos(ctx),
         SlideKind::Languages => languages(ctx),
         SlideKind::Collaborators => collaborators(ctx),
@@ -276,19 +274,34 @@ fn commits(c: &mut Ctx) {
         c.stat(MARGIN + 2.0 * col, sy, &int(u64::from(b.commits)), &label, col - 24.0);
     }
 
-    // The moment: a rhythm, not a statistic.
-    let hours = if t.per_day > 0.0 { 24.0 / t.per_day } else { 0.0 };
-    let rhythm = if hours == 0.0 {
-        String::new()
-    } else if hours < 1.0 {
-        format!("That's a commit every {:.0} minutes, all year.", hours * 60.0)
-    } else if hours <= 48.0 {
-        format!("That's one commit every {:.0} hours, all year.", hours.round())
-    } else {
-        format!("That's one commit every {:.0} days.", (hours / 24.0).round())
-    };
+    bookends(c, sy + 110.0);
+}
+
+/// The first and last commit of the year, one row each, below `top`.
+fn bookends(c: &mut Ctx, top: f32) {
+    let w = c.w;
+    let last_label = if w.as_of == Date::last_of_year(w.year) { "Last commit" } else { "Latest commit" };
+    let rows: Vec<(&str, &CommitMoment)> = [("First commit", &w.first_commit), (last_label, &w.last_commit)]
+        .into_iter()
+        .filter_map(|(label, m)| m.as_ref().map(|m| (label, m)))
+        .collect();
+    if rows.is_empty() {
+        return;
+    }
     let fg = c.p.fg;
-    c.para(MARGIN, 1660.0, &rhythm, 40.0, fg, CONTENT_W, 2, Anchor::Start);
+    c.svg.line(MARGIN, top, W - MARGIN, top, fg, 2.0, 0.25);
+    let (mono, muted, lc) = (c.mono(), c.p.muted, c.label_color());
+    let label_w = 250.0;
+    let text_w = CONTENT_W - label_w;
+    let mut y = top + 60.0;
+    for (label, m) in rows {
+        c.svg.text(MARGIN, y, c.t.label, 24.0, lc, Anchor::Start, label);
+        let subject = mono.truncate(&format!("“{}”", m.subject), 28.0, text_w);
+        c.svg.text(MARGIN + label_w, y, mono, 28.0, fg, Anchor::Start, &subject);
+        let meta = mono.truncate(&moment_meta(m), 24.0, text_w);
+        c.svg.text(MARGIN + label_w, y + 34.0, mono, 24.0, muted, Anchor::Start, &meta);
+        y += 92.0;
+    }
 }
 
 // ── 2. Favorite word ───────────────────────────────────────────────────────
@@ -474,11 +487,17 @@ fn heatmap(c: &mut Ctx) {
     let surface = c.p.surface;
     let accent = c.p.accent;
     let label = c.t.label;
+    let best_month = w.rhythm.best_month;
     for month in 1..=12u8 {
         let i = usize::from(month - 1);
         let (mx, my) = (MARGIN + (i % 4) as f32 * (col_w + gap_x), top + (i / 4) as f32 * (month_h + gap_y));
         let first = Date::new(year, month, 1);
-        c.svg.text(mx, my + 22.0, label, 22.0, muted, Anchor::Start, first.month_name());
+        if best_month == Some(i) {
+            let text = format!("{} · {}", first.month_name(), int(u64::from(w.rhythm.by_month[i])));
+            c.svg.text(mx, my + 22.0, label, 22.0, fg, Anchor::Start, &text);
+        } else {
+            c.svg.text(mx, my + 22.0, label, 22.0, muted, Anchor::Start, first.month_name());
+        }
         let offset = first.weekday().index();
         let mut d = first;
         while d.month == month && d.year == year {
@@ -513,8 +532,17 @@ fn heatmap(c: &mut Ctx) {
         c.svg.rect(sx, ly, 26.0, 26.0, 6.0, fg, 1.0);
         c.svg.text(sx + 38.0, ly + 22.0, c.mono(), 26.0, muted, Anchor::Start, "streak");
     }
-    let active = format!("{} active days", int(u64::from(w.totals.active_days)));
-    c.svg.text(W - MARGIN, ly + 22.0, c.mono(), 26.0, fg, Anchor::End, &active);
+
+    // The longest break, or the lack of one.
+    let line = match &w.rhythm.comeback {
+        Some(cb) => {
+            let back = cb.back_on.map(|d| format!(", back on {}", d.short())).unwrap_or_default();
+            format!("Longest break: {} days off{back}.", int(u64::from(cb.days_off)))
+        }
+        None => "You never took more than two weeks off.".to_string(),
+    };
+    let size = c.t.body.fit(&line, CONTENT_W, 34.0, 24.0);
+    c.svg.text(MARGIN, BOTTOM - 10.0, c.t.body, size, fg, Anchor::Start, &line);
 }
 
 /// Quartile cut points over the days that had commits.
@@ -541,6 +569,13 @@ fn habits(c: &mut Ctx) {
     let sentence = format!("is your hour. {}s are your day.", h.peak_weekday.name());
     let size = c.t.body.fit(&sentence, CONTENT_W, 44.0, 28.0);
     c.svg.text(MARGIN, 750.0, c.t.body, size, fg, Anchor::Start, &sentence);
+    // Short, so it ends before the clock's "00" label.
+    let weekend = if h.weekend_share == 0.0 {
+        "No weekend commits.".to_string()
+    } else {
+        format!("{} on weekends.", pct(h.weekend_share))
+    };
+    c.svg.text(MARGIN, 806.0, c.t.body, 30.0, muted, Anchor::Start, &weekend);
 
     // 24-hour radial clock.
     let (cx, cy) = (W / 2.0, 1135.0);
@@ -585,75 +620,6 @@ fn habits(c: &mut Ctx) {
         let line = mono.truncate(&line, 28.0, CONTENT_W);
         c.svg.text(MARGIN, 1530.0, mono, 28.0, muted, Anchor::Start, &line);
     }
-}
-
-// ── 5. Deleted vs written ──────────────────────────────────────────────────
-
-fn churn(c: &mut Ctx) {
-    let ch = &c.w.churn;
-    c.eyebrow(430.0, "Write, delete, repeat");
-    let face = c.t.display;
-    let add_color = if c.t.style == Style::Poster { c.p.fg } else { c.p.accent };
-    let del_color = c.p.accent2;
-    let muted = c.p.muted;
-    let fg = c.p.fg;
-
-    let added = format!("+{}", int(ch.total.added));
-    let deleted = format!("−{}", int(ch.total.deleted));
-    let size = face.fit(&added, CONTENT_W, 200.0 * c.t.display_scale, 60.0).min(face.fit(
-        &deleted,
-        CONTENT_W,
-        200.0 * c.t.display_scale,
-        60.0,
-    ));
-    let size = c.display_size(size, 640.0);
-    let extra = c.glow_attr();
-    c.svg.text_with(MARGIN - 6.0, 640.0, face, size, add_color, Anchor::Start, &added, &extra);
-    c.svg.text(MARGIN, 700.0, c.t.body, 34.0, muted, Anchor::Start, "lines written");
-    let second = 700.0 + 60.0 + face.font.cap_height(size);
-    c.svg.text_with(MARGIN - 6.0, second, face, size, del_color, Anchor::Start, &deleted, &extra);
-    let y = second + 60.0;
-    c.svg.text(MARGIN, y, c.t.body, 34.0, muted, Anchor::Start, "lines deleted");
-
-    let ratio = (ch.delete_ratio * 100.0).round();
-    let line = if ch.total.added == 0 {
-        "Pure deletion. The best code is no code.".to_string()
-    } else if ratio >= 100.0 {
-        format!("You deleted more than you wrote: {ratio:.0} lines gone for every 100 added.")
-    } else {
-        format!("You deleted {ratio:.0} lines for every 100 you wrote.")
-    };
-    let after = c.para(MARGIN, y + 110.0, &line, 46.0, fg, CONTENT_W, 2, Anchor::Start);
-
-    // Mirrored bars per quarter.
-    // Fit the chart between the sentence and the footer.
-    let avail = 1700.0 - (after + 40.0) - 100.0;
-    let reach = (avail / 2.0).clamp(80.0, 200.0);
-    let base = after + 40.0 + reach + (avail - 2.0 * reach).max(0.0) / 2.0;
-    let max = ch.by_quarter.iter().map(|q| q.added.max(q.deleted)).max().unwrap_or(0).max(1) as f32;
-    let colw = CONTENT_W / 4.0;
-    let bar = colw * 0.42;
-    for (i, q) in ch.by_quarter.iter().enumerate() {
-        let x = MARGIN + i as f32 * colw + (colw - bar) / 2.0;
-        let up = reach * q.added as f32 / max;
-        let down = reach * q.deleted as f32 / max;
-        c.svg.rect(x, base - up, bar, up, 6.0, add_color, 1.0);
-        c.svg.rect(x, base + 4.0, bar, down, 6.0, del_color, 1.0);
-        let cleanup = ch.cleanup_quarter == Some(i) && ch.total.deleted > 0;
-        c.svg.text(
-            x + bar / 2.0,
-            base + reach + 50.0,
-            c.t.label,
-            26.0,
-            if cleanup { fg } else { muted },
-            Anchor::Middle,
-            &format!("Q{}", i + 1),
-        );
-        if cleanup {
-            c.svg.text(x + bar / 2.0, base + reach + 82.0, c.t.mono, 22.0, del_color, Anchor::Middle, "cleanup");
-        }
-    }
-    c.svg.line(MARGIN, base + 2.0, W - MARGIN, base + 2.0, fg, 2.0, 0.3);
 }
 
 // ── 6. Favorite and abandoned repos ────────────────────────────────────────
@@ -840,19 +806,33 @@ fn collaborators(c: &mut Ctx) {
         Anchor::Start,
     );
 
+    // The rest of the list. With one co-author, the people in the same repos fill the space.
     let mut y = 1060.0;
-    let accent = c.p.accent;
-    let on = c.p.on_accent;
     for p in people.iter().skip(1).take(4) {
-        c.svg.circle(MARGIN + 44.0, y - 12.0, 44.0, accent, 0.9);
-        let initials: String = p.name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect();
-        c.svg.text(MARGIN + 44.0, y + 2.0, c.t.label, 30.0, on, Anchor::Middle, &initials);
-        let name = c.t.body.truncate(&p.name, 40.0, CONTENT_W - 260.0);
-        c.svg.text(MARGIN + 120.0, y + 2.0, c.t.body, 40.0, fg, Anchor::Start, &name);
-        c.svg.text(W - MARGIN, y + 2.0, c.t.mono, 30.0, muted, Anchor::End, &int(u64::from(p.commits)));
+        person_row(c, y, &p.name, p.commits);
         y += 130.0;
     }
-    if !col.co_authors.is_empty() && !col.teammates.is_empty() && y < 1500.0 {
+    // Teammates who are not on the list already.
+    let others: Vec<_> = col.teammates.iter().filter(|t| !people.iter().any(|p| p.name == t.name)).collect();
+    let teammates_listed = people.len() < 3 && !col.co_authors.is_empty() && !others.is_empty();
+    if teammates_listed {
+        let lc = c.label_color();
+        y += 10.0;
+        c.svg.text(MARGIN, y, c.t.label, 26.0, lc, Anchor::Start, "Also in your repos");
+        y += 110.0;
+        for p in others.iter().take(if people.len() == 1 { 3 } else { 2 }) {
+            person_row(c, y, &p.name, p.commits);
+            y += 130.0;
+        }
+    } else if people.len() == 1 && !col.co_authors.is_empty() {
+        let share = f64::from(top.commits) / f64::from(c.w.totals.commits.max(1));
+        let size = 150.0 * c.t.display_scale;
+        let face = c.t.display;
+        c.svg.text(MARGIN - 4.0, 1200.0, face, size, fg, Anchor::Start, &pct(share));
+        let line = "of your commits were co-authored with them.";
+        c.para(MARGIN, 1270.0, line, 36.0, muted, CONTENT_W, 2, Anchor::Start);
+    }
+    if !col.co_authors.is_empty() && !col.teammates.is_empty() && !teammates_listed && y < 1500.0 {
         let n = col.teammates.len();
         c.para(
             MARGIN,
@@ -867,6 +847,17 @@ fn collaborators(c: &mut Ctx) {
     } else {
         c.para(MARGIN, 1640.0, "Software is a team sport.", 40.0, muted, CONTENT_W, 1, Anchor::Start);
     }
+}
+
+/// A person with initials in a circle, the name, and a commit count.
+fn person_row(c: &mut Ctx, y: f32, name: &str, commits: u32) {
+    let (accent, on, fg, muted) = (c.p.accent, c.p.on_accent, c.p.fg, c.p.muted);
+    c.svg.circle(MARGIN + 44.0, y - 12.0, 44.0, accent, 0.9);
+    let initials: String = name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect();
+    c.svg.text(MARGIN + 44.0, y + 2.0, c.t.label, 30.0, on, Anchor::Middle, &initials);
+    let name = c.t.body.truncate(name, 40.0, CONTENT_W - 260.0);
+    c.svg.text(MARGIN + 120.0, y + 2.0, c.t.body, 40.0, fg, Anchor::Start, &name);
+    c.svg.text(W - MARGIN, y + 2.0, c.t.mono, 30.0, muted, Anchor::End, &int(u64::from(commits)));
 }
 
 // ── 9. Archetype ───────────────────────────────────────────────────────────
@@ -950,7 +941,7 @@ fn archetype(c: &mut Ctx) {
     for (i, line) in reason_lines.iter().enumerate() {
         c.svg.text(W / 2.0, top + 70.0 + i as f32 * 48.0, c.t.body, 36.0, fg, Anchor::Middle, line);
     }
-    // The recap line sits on the content floor; the extra fact only shows
+    // The last-year line sits on the content floor; the extra fact only shows
     // when it fits above it (tall display faces leave less room).
     let recap_y = BOTTOM;
     let extra_y = top + box_h + 70.0;
@@ -962,15 +953,21 @@ fn archetype(c: &mut Ctx) {
         }
     }
 
-    // One-line recap.
-    let mut recap = vec![format!("{} commits", int(u64::from(w.totals.commits)))];
-    if let Some(s) = &w.calendar.longest_streak {
-        recap.push(format!("{}-day streak", s.days));
-    }
-    if let Some(f) = &w.words.favorite {
-        recap.push(format!("“{}”", f.word));
-    }
-    let line = recap.join("  ·  ");
+    // Last year, for scale. The commit change already sits on the first slide.
+    let Some(prev) = &w.previous else { return };
+    let t = &w.totals;
+    let streak = w.calendar.longest_streak.as_ref().map_or(0, |s| s.days);
+    let delta = |now: u32, then: u32| {
+        let d = i64::from(now) - i64::from(then);
+        if d < 0 { format!("−{}", -d) } else { format!("+{d}") }
+    };
+    let line = format!(
+        "vs {}:  {} active days  ·  {} streak days  ·  {} repos",
+        prev.year,
+        delta(t.active_days, prev.active_days),
+        delta(streak, prev.longest_streak),
+        delta(t.repos_active, prev.repos),
+    );
     let mono = c.mono();
     let line = mono.truncate(&line, 26.0, CONTENT_W);
     c.svg.text(W / 2.0, recap_y, mono, 26.0, muted, Anchor::Middle, &line);

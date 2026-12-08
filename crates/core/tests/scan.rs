@@ -90,7 +90,7 @@ fn scans_real_repositories() {
     // A duplicate clone must not double count.
     git(tmp.path(), &["clone", "-q", "app", "app-copy"], &[]);
 
-    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     assert_eq!(repos.len(), 2);
     let result = scan(&repos, &ScanOptions { year: 2026, extra_emails: vec![ME.into()], skip_diffs: false }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
@@ -126,7 +126,7 @@ fn root_commit_this_year_is_a_new_project() {
     commit(&a, "a.rs", &lines(3), "initial commit", "2026-03-01T10:00:00+00:00", ME, "Me");
     commit(&a, "a.rs", &lines(4), "second", "2026-03-02T10:00:00+00:00", ME, "Me");
 
-    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.shipping.new_project_names, vec!["fresh"]);
@@ -136,7 +136,7 @@ fn root_commit_this_year_is_a_new_project() {
 #[test]
 fn reports_missing_repos() {
     let tmp = tempfile::tempdir().unwrap();
-    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     assert!(scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).is_err());
 }
 
@@ -156,7 +156,7 @@ fn a_pull_request_to_someone_elses_project_is_not_a_team() {
     commit(&a, "fix.rs", &lines(2), "fix: typo", "2026-04-01T10:00:00+00:00", ME, "Me");
     commit(&a, "fix.rs", &lines(3), "fix: review", "2026-04-02T10:00:00+00:00", ME, "Me");
 
-    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.totals.commits, 2);
@@ -183,7 +183,7 @@ fn many_commits_to_a_fork_are_still_not_a_team() {
         }
     }
 
-    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let repos = find_repos(&[tmp.path()], &DiscoverOptions::default());
     let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
     let w = metrics::compute(&result, Date::new(2026, 12, 31));
     assert_eq!(w.totals.commits, 7);

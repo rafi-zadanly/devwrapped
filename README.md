@@ -150,8 +150,8 @@ and finishes with the slide picker. Any flag you pass (`--root`, `--year`,
 `--email`) skips its question. Piped or with `--json`, it only prints.
 
 ```bash
-gitreel                              # guided: asks folder, year, GitHub, themes, privacy
-gitreel --root ~/code --year 2026    # pick the folder and the year
+gitreel                              # guided: asks folders, year, GitHub, themes, privacy
+gitreel --root ~/code,~/work --year 2026  # pick the folders and the year
 gitreel --email me@work.com          # add an identity you commit with
 gitreel --json                       # every computed number, as JSON
 gitreel --github                     # also read repos that are only on GitHub
@@ -180,10 +180,11 @@ with another email, it tells you the exact `--email` flags to add.
 
 ### Repo discovery
 
-The scan walks `--root` (default: the current folder) up to `--depth 4`
-folders deep. It skips hidden folders and `node_modules`, `target`, `vendor`,
-`dist`, `build` and similar; add more with `--skip`. Run it inside a repo and
-it scans just that repo.
+The scan walks each `--root` folder (default: the current folder; separate
+several with commas, such as `--root ~/code,~/work`) up to `--depth 4` folders
+deep. It skips hidden folders and `node_modules`, `target`, `vendor`, `dist`,
+`build` and similar; add more with `--skip`. Run it inside a repo and it scans
+just that repo. A repo reached from two folders counts once.
 
 ### Repos that are only on GitHub
 

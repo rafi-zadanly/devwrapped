@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Confirm, Input, MultiSelect, Select};
+use gitreel_core::Date;
 use gitreel_render::Theme;
 
 use crate::{ExportArgs, Format, ScanArgs, export, github, preview};
@@ -47,26 +48,56 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
     let mut scan = scan.clone();
     let mut year = year;
     if !given.root {
-        let root: String = Input::with_theme(&ui)
-            .with_prompt("Folder with your repos")
-            .default(scan.root.display().to_string())
+        let current = scan.root.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ");
+        let roots: String = Input::with_theme(&ui)
+            .with_prompt("Folders with your repos (comma separated)")
+            .default(current)
+            .validate_with(|text: &String| -> Result<(), String> {
+                let roots = split_list(text);
+                if roots.is_empty() {
+                    return Err("Name at least one folder.".into());
+                }
+                match roots.iter().find(|r| !expand_home(r).is_dir()) {
+                    Some(missing) => Err(format!("{missing} is not a folder.")),
+                    None => Ok(()),
+                }
+            })
             .interact_text()?;
-        scan.root = expand_home(&root);
+        scan.root = split_list(&roots).iter().map(|r| expand_home(r)).collect();
     }
     if !given.year {
-        year = Input::with_theme(&ui).with_prompt("Year").default(year).interact_text()?;
+        let this_year = Date::today_utc().year;
+        year = Input::with_theme(&ui)
+            .with_prompt("Year")
+            .default(year)
+            .validate_with(|y: &i32| -> Result<(), String> {
+                // Git itself is from 2005.
+                if (2005..=this_year).contains(y) {
+                    Ok(())
+                } else {
+                    Err(format!("Pick a year from 2005 to {this_year}."))
+                }
+            })
+            .interact_text()?;
     }
     if !given.emails {
         let emails: String = Input::with_theme(&ui)
             .with_prompt("Other emails you commit with (comma separated, optional)")
             .allow_empty(true)
+            .validate_with(|text: &String| -> Result<(), String> {
+                match split_list(text).into_iter().find(|e| !e.contains('@')) {
+                    Some(bad) => Err(format!("{bad} is not an email.")),
+                    None => Ok(()),
+                }
+            })
             .interact_text()?;
         scan.emails.extend(split_list(&emails));
     }
     // Offered only when gh is there to do it; --github says how without it.
+    // The download itself is confirmed later, with the list and the size.
     if !scan.github && github::gh_installed() {
         scan.github = Confirm::with_theme(&ui)
-            .with_prompt("Also download your repos that are only on GitHub? (uses your gh login)")
+            .with_prompt("Also look for your repos that are only on GitHub? (uses your gh login)")
             .default(false)
             .interact()?;
     }
@@ -130,7 +161,7 @@ pub fn run(scan: &ScanArgs, year: i32, given: Given) -> Result<()> {
 
 /// Typed paths do not go through a shell, so expand `~` here.
 /// `home_dir` reads `HOME`, or the user profile on Windows.
-fn expand_home(path: &str) -> PathBuf {
+pub(crate) fn expand_home(path: &str) -> PathBuf {
     let path = path.trim();
     let rest = match path.strip_prefix('~') {
         Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => rest.trim_start_matches(['/', '\\']),

@@ -24,7 +24,7 @@ use gitreel_core::{Date, demo, discover, metrics, scan};
                   no telemetry. Only --github goes online, to download your GitHub repos through \
                   the GitHub CLI. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards.",
-    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
+    after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel demo                    try it with made-up data"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -56,9 +56,9 @@ enum Command {
 
 #[derive(Args, Clone)]
 struct ScanArgs {
-    /// Folder to search for git repos.
-    #[arg(long, short, global = true, default_value = ".", value_name = "DIR")]
-    root: PathBuf,
+    /// Folders to search for git repos, comma separated or repeated.
+    #[arg(long, short, global = true, default_value = ".", value_delimiter = ',', value_name = "DIR")]
+    root: Vec<PathBuf>,
     /// Year to wrap. Defaults to this year (last year during January).
     #[arg(long, global = true)]
     year: Option<i32>,
@@ -188,9 +188,15 @@ fn run() -> Result<()> {
 
 fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration)> {
     let started = Instant::now();
-    let root = args.root.canonicalize().with_context(|| format!("cannot open {}", args.root.display()))?;
+    let roots = args
+        .root
+        .iter()
+        // `~` after a comma reaches us unexpanded.
+        .map(|r| interview::expand_home(&r.to_string_lossy()))
+        .map(|r| r.canonicalize().with_context(|| format!("cannot open {}", r.display())))
+        .collect::<Result<Vec<_>>>()?;
     let opts = discover::DiscoverOptions { max_depth: args.depth, skip: args.skip.clone() };
-    let mut repos = discover::find_repos(&root, &opts);
+    let mut repos = discover::find_repos(&roots, &opts);
     let mut emails = args.emails.clone();
     if args.github {
         let extra = github::fetch(year, &repos, interview::can_ask())?;
@@ -200,7 +206,7 @@ fn scan_year(args: &ScanArgs, year: i32) -> Result<(Wrapped, std::time::Duration
     if repos.is_empty() {
         bail!(
             "no git repos found in {} (searched {} levels deep). Try --root ~/code or --depth 6",
-            root.display(),
+            roots.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", "),
             args.depth
         );
     }

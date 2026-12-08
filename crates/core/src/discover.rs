@@ -27,22 +27,27 @@ pub struct FoundRepo {
     pub path: PathBuf,
 }
 
-/// Walk `root` to `max_depth` and return every git work tree found.
+/// Walk every root to `max_depth` and return every git work tree found.
 ///
-/// The root itself counts when it is inside a repo. The walk does not
-/// descend into repos it found, skips hidden folders, and follows no
-/// symlinks, so it cannot loop.
-pub fn find_repos(root: &Path, opts: &DiscoverOptions) -> Vec<FoundRepo> {
+/// A root counts when it is inside a repo. The walk does not descend into
+/// repos it found, skips hidden folders, and follows no symlinks, so it
+/// cannot loop. A repo reached from two roots is listed once.
+pub fn find_repos<P: AsRef<Path>>(roots: &[P], opts: &DiscoverOptions) -> Vec<FoundRepo> {
     let mut found = Vec::new();
     let mut seen = HashSet::new();
 
-    walk(root, 0, opts, &mut found, &mut seen);
-    // Run from a subfolder of a repo, use that repo. Only as a fallback, so a
-    // dotfiles repo in $HOME does not swallow everything below it.
-    if found.is_empty()
-        && let Some(top) = enclosing_repo(root)
-    {
-        found.push(top);
+    for root in roots {
+        let root = root.as_ref();
+        let before = found.len();
+        walk(root, 0, opts, &mut found, &mut seen);
+        // Run from a subfolder of a repo, use that repo. Only as a fallback, so a
+        // dotfiles repo in $HOME does not swallow everything below it.
+        if found.len() == before
+            && let Some(top) = enclosing_repo(root)
+            && seen.insert(canonical(&top))
+        {
+            found.push(top);
+        }
     }
 
     found.sort();
@@ -132,7 +137,7 @@ mod tests {
         mk(root, "a/nested");
         mk(root, "1/2/3/4/too-deep");
 
-        let found = find_repos(root, &DiscoverOptions::default());
+        let found = find_repos(&[root], &DiscoverOptions::default());
         let names: Vec<_> = found.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(names, vec!["a", "other/b", "work/b"]);
     }
@@ -142,8 +147,21 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         mk(tmp.path(), "proj");
         std::fs::create_dir_all(tmp.path().join("proj/src/deep")).unwrap();
-        let found = find_repos(&tmp.path().join("proj/src/deep"), &DiscoverOptions::default());
+        let found = find_repos(&[tmp.path().join("proj/src/deep")], &DiscoverOptions::default());
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].name, "proj");
+    }
+
+    #[test]
+    fn several_roots_share_one_list() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        mk(root, "work/api");
+        mk(root, "side/api");
+        mk(root, "side/blog");
+        let roots = [root.join("work"), root.join("side"), root.join("side")];
+        let found = find_repos(&roots, &DiscoverOptions::default());
+        let names: Vec<_> = found.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, vec!["side/api", "blog", "work/api"]);
     }
 }

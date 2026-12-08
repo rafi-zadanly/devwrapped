@@ -121,7 +121,10 @@ journey compares the top language of the first and last quarter that have data.
   where you did real work: **5 commits or more**, or **20% or more** of the
   year's commits there. Only their commits between your first and last commit
   in that repo count. A pull request to someone else's project therefore does
-  not make its maintainers your teammates.
+  not make its maintainers your teammates. In a fork (a repo with an
+  `upstream` remote) the commit count is not enough: you need 20% of the
+  year's commits, since open source contributors often send many commits to a
+  project they do not run.
 
 Bots and coding agents (`[bot]`, dependabot, renovate, Claude, Copilot,
 Codex, Devin, Aider, …) are not collaborators and are left out.

@@ -63,6 +63,8 @@ struct RepoScan {
     /// Emails used under the user's name that are not in the identity set.
     my_name_other_emails: HashMap<String, u32>,
     shallow: bool,
+    /// Has an `upstream` remote: a fork of someone else's project.
+    fork: bool,
     error: Option<String>,
 }
 
@@ -123,7 +125,8 @@ fn scan_repo(
     me: &Matcher,
     cutoff: i64,
 ) -> gix::Result<RepoScan> {
-    let mut out = RepoScan { shallow: repo.is_shallow().unwrap_or(false), ..Default::default() };
+    let fork = repo.remote_names().iter().any(|name| name.as_slice() == b"upstream");
+    let mut out = RepoScan { shallow: repo.is_shallow().unwrap_or(false), fork, ..Default::default() };
     let mut repo = repo.clone();
     repo.object_cache_size_if_unset(16 * 1024 * 1024);
     let mailmap = repo.open_mailmap();
@@ -268,10 +271,14 @@ const MIN_SHARED_SHARE: f64 = 0.2;
 
 /// Other people's commits that count as working next to the user: only in
 /// repos where the user did real work, and only between the user's first and
-/// last commit there.
-fn shared_work(mine: &[CommitRecord], others: &[(String, String, i64)]) -> Vec<(String, String)> {
+/// last commit there. In a fork, many commits are not enough: open source
+/// contributors can send dozens of commits to a project they do not run, so
+/// only a fifth of the year's commits makes it shared work.
+fn shared_work(scan: &RepoScan) -> Vec<(String, String)> {
+    let (mine, others) = (&scan.commits, &scan.others);
     let share = mine.len() as f64 / (mine.len() + others.len()).max(1) as f64;
-    if mine.is_empty() || (mine.len() < MIN_SHARED_COMMITS && share < MIN_SHARED_SHARE) {
+    let enough = share >= MIN_SHARED_SHARE || (!scan.fork && mine.len() >= MIN_SHARED_COMMITS);
+    if mine.is_empty() || !enough {
         return Vec::new();
     }
     let first = mine.iter().map(|c| c.timestamp).min().unwrap_or_default();
@@ -298,6 +305,7 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> S
     let mut tagged: HashSet<String> = HashSet::new();
 
     for (repo, scan) in repos.iter().zip(scans) {
+        let teammates_here = shared_work(&scan);
         infos.push(RepoInfo { name: repo.name.clone(), path: repo.path.clone(), shallow: scan.shallow });
         if scan.shallow {
             shallow.push(repo.name.clone());
@@ -308,7 +316,6 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, year: i32, me: Matcher) -> S
         for (email, n) in scan.my_name_other_emails {
             *other_emails.entry(email).or_default() += n;
         }
-        let teammates_here = shared_work(&scan.commits, &scan.others);
         let my_ids: HashSet<&str> = scan.commits.iter().map(|c| c.id.as_str()).collect();
         for id in scan.tagged.iter().filter(|id| my_ids.contains(id.as_str())) {
             tagged.insert(id.clone());

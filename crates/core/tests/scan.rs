@@ -162,3 +162,30 @@ fn a_pull_request_to_someone_elses_project_is_not_a_team() {
     assert_eq!(w.totals.commits, 2);
     assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
 }
+
+#[test]
+fn many_commits_to_a_fork_are_still_not_a_team() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = tmp.path().join("tool");
+    std::fs::create_dir_all(&a).unwrap();
+    git(&a, &["init", "-q", "-b", "main"], &[]);
+    git(&a, &["config", "user.email", ME], &[]);
+    git(&a, &["config", "commit.gpgsign", "false"], &[]);
+    git(&a, &["remote", "add", "upstream", "https://github.com/someone/tool.git"], &[]);
+    for day in 1..=28 {
+        for hour in [9, 11] {
+            let date = format!("2026-02-{day:02}T{hour}:00:00+00:00");
+            commit(&a, "core.rs", &lines(day * hour), "upstream work", &date, "lead@example.com", "Project Lead");
+        }
+        if day % 4 == 0 {
+            let date = format!("2026-02-{day:02}T15:00:00+00:00");
+            commit(&a, "mine.rs", &lines(day), "feat: my part", &date, ME, "Me");
+        }
+    }
+
+    let repos = find_repos(tmp.path(), &DiscoverOptions::default());
+    let result = scan(&repos, &ScanOptions { year: 2026, ..Default::default() }).unwrap();
+    let w = metrics::compute(&result, Date::new(2026, 12, 31));
+    assert_eq!(w.totals.commits, 7);
+    assert!(w.collaborators.teammates.is_empty(), "{:?}", w.collaborators.teammates);
+}

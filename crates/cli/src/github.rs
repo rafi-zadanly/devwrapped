@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
-use dialoguer::Confirm;
 use dialoguer::theme::ColorfulTheme;
+use dialoguer::{Confirm, MultiSelect};
 use gitreel_core::discover::FoundRepo;
 
 use crate::preview;
@@ -26,8 +26,20 @@ pub struct Extra {
 /// A repo on GitHub with activity in the year.
 struct Remote {
     full_name: String,
+    /// What GitHub reports, which is the most a download can take: files
+    /// over [`BLOB_LIMIT`] are left out, so it is usually much less.
     size_kb: u64,
+    /// GitHub counts the user's commits in it, so it surely has some.
+    credited: bool,
 }
+
+/// Files bigger than this are not downloaded. They are images, videos and
+/// other binaries, which have no lines to count anyway.
+const BLOB_LIMIT: &str = "1m";
+
+/// Without a terminal to ask, repos bigger than this are skipped, unless
+/// GitHub credits the user's commits to them.
+const UNATTENDED_MAX_MB: u64 = 200;
 
 /// Find GitHub repos with activity in `year` that are not in `local`, then
 /// clone or update them in the cache. `ask` allows prompts at the terminal.
@@ -47,18 +59,12 @@ pub fn fetch(year: i32, local: &[FoundRepo], ask: bool) -> Result<Extra> {
     }
 
     let cache = cache_dir()?;
-    let mb = missing.iter().map(|r| r.size_kb).sum::<u64>().div_ceil(1024);
-    let names: Vec<&str> = missing.iter().map(|r| r.full_name.as_str()).collect();
-    let shown = names.iter().take(8).copied().collect::<Vec<_>>().join(", ");
-    let more = names.len().saturating_sub(8);
-    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
-    preview::status(&format!("{} repos are only on GitHub: {shown}{more}.", names.len()));
     let place = match std::env::home_dir().and_then(|home| cache.strip_prefix(home).ok().map(Path::to_path_buf)) {
         Some(rest) => format!("~/{}", rest.display()),
         None => cache.display().to_string(),
     };
-    let prompt = format!("Download them (about {mb} MB) to {place}?");
-    if ask && !Confirm::with_theme(&ColorfulTheme::default()).with_prompt(prompt).default(true).interact()? {
+    let missing = if ask { pick(missing, &place)? } else { unattended(missing) };
+    if missing.is_empty() {
         return Ok(Extra { repos: Vec::new(), emails });
     }
 
@@ -113,24 +119,94 @@ fn ensure_login(ask: bool) -> Result<()> {
 /// (which include other people's projects). Keyed by lowercase full name.
 fn remotes(year: i32) -> Result<BTreeMap<String, Remote>> {
     let mut out = BTreeMap::new();
-    let mut add = |line: &str| {
+    // Lines are `owner/name<TAB>size in KB`.
+    fn add(out: &mut BTreeMap<String, Remote>, line: &str, credited: bool) {
         if let Some((name, size)) = line.split_once('\t') {
             let size_kb = size.trim().parse().unwrap_or(0);
-            out.entry(name.to_lowercase()).or_insert(Remote { full_name: name.to_string(), size_kb });
+            let remote =
+                out.entry(name.to_lowercase()).or_insert(Remote { full_name: name.to_string(), size_kb, credited });
+            remote.credited |= credited;
         }
-    };
+    }
 
     let since = format!("{year}-01-01T00:00:00Z");
     let jq = format!(r#".[] | select(.pushed_at >= "{since}") | "\(.full_name)\t\(.size)""#);
     let url = "user/repos?affiliation=owner,collaborator,organization_member&per_page=100";
-    gh(&["api", "--paginate", url, "--jq", &jq])?.lines().for_each(&mut add);
+    for line in gh(&["api", "--paginate", url, "--jq", &jq])?.lines() {
+        add(&mut out, line, false);
+    }
 
     let query = "query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) { \
                  commitContributionsByRepository(maxRepositories: 100) { repository { nameWithOwner diskUsage } } } } }";
     let jq = r#".data.viewer.contributionsCollection.commitContributionsByRepository[].repository | "\(.nameWithOwner)\t\(.diskUsage // 0)""#;
     let (query, from, to) = (format!("query={query}"), format!("from={since}"), format!("to={year}-12-31T23:59:59Z"));
-    gh(&["api", "graphql", "-f", &query, "-f", &from, "-f", &to, "--jq", jq])?.lines().for_each(&mut add);
+    for line in gh(&["api", "graphql", "-f", &query, "-f", &from, "-f", &to, "--jq", jq])?.lines() {
+        add(&mut out, line, true);
+    }
     Ok(out)
+}
+
+/// Let the user tick the repos to download. Repos with the user's commits on
+/// GitHub, and small repos, start ticked; big ones do not.
+fn pick(mut missing: Vec<Remote>, place: &str) -> Result<Vec<Remote>> {
+    missing.sort_by(|a, b| b.credited.cmp(&a.credited).then_with(|| a.size_kb.cmp(&b.size_kb)));
+    let width = missing.iter().map(|r| r.full_name.chars().count()).max().unwrap_or(0);
+    let items: Vec<String> = missing
+        .iter()
+        .map(|r| {
+            let mark = if r.credited { "  · has your commits" } else { "" };
+            format!("{:<width$}  {:>6}{mark}", r.full_name, size(r.size_kb))
+        })
+        .collect();
+    let defaults: Vec<bool> = missing.iter().map(|r| r.credited || mb(r.size_kb) <= UNATTENDED_MAX_MB).collect();
+    preview::status(&format!(
+        "{} repos with activity this year are only on GitHub. They go to {place}; sizes are the most each can take.",
+        missing.len()
+    ));
+    let chosen = MultiSelect::with_theme(&ColorfulTheme::default())
+        .with_prompt("Repos to download (space toggles, a toggles all, enter confirms)")
+        .items(&items)
+        .defaults(&defaults)
+        .max_length(15)
+        .report(false)
+        .interact()?;
+    let mut keep = vec![false; missing.len()];
+    for i in chosen {
+        keep[i] = true;
+    }
+    let picked: Vec<Remote> = missing.into_iter().zip(keep).filter_map(|(r, k)| k.then_some(r)).collect();
+    let total = picked.iter().map(|r| r.size_kb).sum::<u64>();
+    preview::status(&format!("Downloading {} repos, at most {}.", picked.len(), size(total)));
+    Ok(picked)
+}
+
+/// Without a terminal: everything except big repos that may not even hold
+/// the user's commits, and say what was skipped.
+fn unattended(missing: Vec<Remote>) -> Vec<Remote> {
+    let (keep, skip): (Vec<Remote>, Vec<Remote>) =
+        missing.into_iter().partition(|r| r.credited || mb(r.size_kb) <= UNATTENDED_MAX_MB);
+    if !skip.is_empty() {
+        let names: Vec<String> = skip.iter().map(|r| format!("{} ({})", r.full_name, size(r.size_kb))).collect();
+        preview::status(&format!(
+            "Skipped {} repo(s) over {UNATTENDED_MAX_MB} MB: {}. Run in a terminal to pick them.",
+            skip.len(),
+            names.join(", ")
+        ));
+    }
+    keep
+}
+
+fn mb(kb: u64) -> u64 {
+    kb.div_ceil(1024)
+}
+
+/// `840 KB`, `12 MB`, `14.2 GB`.
+fn size(kb: u64) -> String {
+    match kb {
+        0..1024 => format!("{kb} KB"),
+        1024..1_048_576 => format!("{} MB", mb(kb)),
+        _ => format!("{:.1} GB", kb as f64 / 1_048_576.0),
+    }
 }
 
 /// Clone `full_name` as a bare repo at `path`, or fetch it when it is there.
@@ -154,7 +230,8 @@ fn sync(full_name: &str, path: &Path) -> Result<()> {
     } else {
         let parent = path.parent().context("cache path has no parent")?;
         std::fs::create_dir_all(parent).with_context(|| format!("cannot create {}", parent.display()))?;
-        git.args(["clone", "--bare", "--quiet", &format!("https://github.com/{full_name}.git")]).arg(path);
+        let filter = format!("--filter=blob:limit={BLOB_LIMIT}");
+        git.args(["clone", "--bare", "--quiet", &filter, &format!("https://github.com/{full_name}.git")]).arg(path);
     }
     let output = git.output().context("cannot run git")?;
     if !output.status.success() {
@@ -211,6 +288,13 @@ fn cache_dir() -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::github_name;
+
+    #[test]
+    fn sizes_read_well() {
+        assert_eq!(super::size(840), "840 KB");
+        assert_eq!(super::size(12 * 1024), "12 MB");
+        assert_eq!(super::size(14_900_000), "14.2 GB");
+    }
 
     #[test]
     fn reads_github_remotes() {

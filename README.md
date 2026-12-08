@@ -202,11 +202,16 @@ asks about it when `gh` is installed.
 2. It lists the repos you have access to that were pushed during the year, plus
    the repos GitHub credits your commits to, and leaves out the ones already
    on this machine (matched by their GitHub remote).
-3. It shows the list and the download size and asks before downloading.
+3. It lets you tick the repos to download, with the size of each. Repos
+   with your commits on GitHub and repos up to 200 MB start ticked. Without a
+   terminal it skips bigger repos that GitHub does not credit to you, and says
+   which.
 4. It clones them as bare repos into `~/.cache/gitreel/github`
-   (`$XDG_CACHE_HOME` or `%LOCALAPPDATA%` when set) and scans them like local
-   repos. The next run only fetches what changed. Delete the folder to remove
-   them.
+   (`$XDG_CACHE_HOME` or `%LOCALAPPDATA%` when set), without files over 1 MB:
+   images, videos and other binaries have no lines to count, so a download is
+   usually far smaller than the size GitHub shows. It then scans them like
+   local repos. The next run only fetches what changed. Delete the folder to
+   remove them.
 
 gitreel never sees your token: `gh` lists the repos and answers git's
 credential questions. Your GitHub noreply addresses count as your email, so

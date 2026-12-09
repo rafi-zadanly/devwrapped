@@ -155,14 +155,21 @@ gitreel export --theme all
 
 In a terminal, plain `gitreel` is a short interview: which folder, which
 year (and whether the whole year, a quarter or a month), other emails you
-commit with. It shows the preview, then asks for themes, how to handle
-private details, your handle, a GIF, a video, a JSON file and where to save,
-and finishes
-with the slide picker. Any flag you pass (`--root`, `--year`, `--month`,
-`--quarter`, `--email`) skips its question. Piped or with `--json`, it only prints.
+commit with. It shows the preview, then asks what to make: the story cards,
+the badge, a versus card, a share file for a friend or the team card, any
+mix of them. Then it asks only what those need: themes, how to handle
+private details, your handle, a GIF, a video, a JSON file and where to save.
+At the end it prints the commands that make the same things without the
+questions, and offers to open the folder.
+
+Your answers are the defaults next time. They stay on this machine, in
+`~/.config/gitreel/answers.json` (`$XDG_CONFIG_HOME/gitreel` when set,
+`%APPDATA%\gitreel` on Windows); delete the file to start fresh. Any flag
+you pass (`--root`, `--year`, `--month`, `--quarter`, `--email`) skips its
+question. Piped or with `--json`, it only prints.
 
 ```bash
-gitreel                              # guided: asks folders, year, GitHub/GitLab, themes, privacy
+gitreel                              # guided: asks folders, period, what to make, themes, privacy
 gitreel --root ~/code,~/work --year 2026  # pick the folders and the year
 gitreel --month 2026-11              # just one month (or --month 11 for this year's)
 gitreel --quarter 2026-Q4            # just one quarter (or --quarter Q4)
@@ -172,7 +179,7 @@ gitreel --github                     # also read repos that are only on GitHub
 gitreel --gitlab=gitlab.example.com  # or on GitLab (gitlab.com with plain --gitlab)
 gitreel --gitlab --gitlab=git.work.com  # several GitLab hosts at once
 
-gitreel export                       # PNGs in ./gitreel-<year>
+gitreel export                       # PNGs in ./gitreel-2026 (or ./gitreel-2026-11 for a month)
 gitreel export --out ~/Desktop/cards --theme poster
 gitreel export --format svg          # vector files with text as outlines
 gitreel export --slides commits,heatmap,archetype
@@ -184,6 +191,7 @@ gitreel export --redact              # safe for work repos
 
 gitreel share                        # your counts in a small file for a friend
 gitreel versus friend.json           # one card: you against them
+gitreel versus                       # finds the file in ., ~/Downloads or ~/Desktop
 gitreel badge                        # an SVG card for your GitHub profile README
 gitreel team --root ~/code/our-app   # one card for everyone in a repo
 
@@ -270,13 +278,16 @@ The guided run asks when `glab` is installed, then asks for the hosts.
 
 Three single cards made to be shown next to other people. Each takes
 `--theme`, `--out`, `--handle` and `--no-tagline`, and writes into
-`./gitreel-<year>` like `export`.
+`./gitreel-2026` (or the month or quarter) like `export`. The guided run
+makes them too.
 
-- **Versus.** `gitreel share` writes `gitreel-<year>-<name>.json` with your
-  name and yearly counts only: no repo names, commit messages, emails or
-  dates. Send it to a friend; they run `gitreel versus <file>` and get a card
-  with both names, the score and a bar per number. Use `--name` to pick the
-  name shown.
+- **Versus.** `gitreel share` writes `gitreel-2026-<name>.json` with your
+  name and counts only: no repo names, commit messages, emails or dates
+  (`--out` takes a file or a folder). Send it to a friend; they run
+  `gitreel versus <file>` and get a card with both names, the score and a bar
+  per number. Without a file, `versus` looks for one for the same period in
+  this folder, `~/Downloads` and `~/Desktop`, and asks which when there are
+  several. Use `--name` to pick the name shown.
 - **Badge.** `gitreel badge` writes `badge.svg`, a 900×300 card with your
   commits, archetype, the year strip, streak, active days and top language.
   Text is drawn as outlines, so it looks the same on GitHub. Commit it to your
@@ -295,7 +306,9 @@ Nothing leaves your machine. Cards contain private details only when you say
 so. The only network access is `--github` and `--gitlab`, which download your
 own repos from GitHub or GitLab, and `gitreel update`, which downloads the
 latest release. Neither
-uploads anything. The file `gitreel share` writes holds your name and yearly
+uploads anything. The guided run remembers your answers (folders, emails,
+themes, handle, blocked words) in a file in your config folder on this
+machine. The file `gitreel share` writes holds your name and
 counts only, and goes nowhere unless you send it. `export --save-json` writes
 every number to `gitreel.json` next to the cards, with private details hidden
 the same way as on the cards.

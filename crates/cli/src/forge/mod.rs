@@ -10,14 +10,17 @@ mod github;
 mod gitlab;
 
 use std::collections::{BTreeMap, HashSet};
+use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Confirm, MultiSelect};
 use gitreel_core::discover::FoundRepo;
 
+use crate::interview::tilde;
 use crate::preview;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,10 +153,7 @@ pub fn fetch(forge: &Forge, year: i32, local: &[FoundRepo], ask: bool) -> Result
     }
 
     let cache = cache_dir(forge)?;
-    let place = match std::env::home_dir().and_then(|home| cache.strip_prefix(home).ok().map(Path::to_path_buf)) {
-        Some(rest) => format!("~/{}", rest.display()),
-        None => cache.display().to_string(),
-    };
+    let place = tilde(&cache);
     let missing = if ask { pick(forge, missing, &place)? } else { unattended(missing) };
     if missing.is_empty() {
         return Ok(Extra { repos: Vec::new(), emails });
@@ -162,10 +162,25 @@ pub fn fetch(forge: &Forge, year: i32, local: &[FoundRepo], ask: bool) -> Result
     let local_names: HashSet<&str> = local.iter().map(|r| r.name.as_str()).collect();
     let mut repos = Vec::new();
     let mut failed = Vec::new();
+    let live = std::io::stderr().is_terminal();
+    let started = Instant::now();
     for (i, remote) in missing.iter().enumerate() {
-        preview::status(&format!("  [{}/{}] {}", i + 1, missing.len(), remote.full_name));
+        let label = format!("  [{}/{}] {}", i + 1, missing.len(), remote.full_name);
         let path = cache.join(format!("{}.git", remote.full_name));
-        match sync(forge, &remote.full_name, &path) {
+        let began = Instant::now();
+        let result = if live {
+            redraw(&label);
+            sync(forge, &remote.full_name, &path, &|progress| redraw(&format!("{label}  {progress}")))
+        } else {
+            preview::status(&label);
+            sync(forge, &remote.full_name, &path, &|_| {})
+        };
+        if live {
+            let mark = if result.is_ok() { "done" } else { "failed" };
+            redraw(&format!("{label}  {mark} in {}", elapsed(began.elapsed())));
+            anstream::eprintln!();
+        }
+        match result {
             Ok(()) => {
                 let short = remote.full_name.rsplit('/').next().unwrap_or(&remote.full_name);
                 let name = if local_names.contains(short) { remote.full_name.clone() } else { short.to_string() };
@@ -177,7 +192,39 @@ pub fn fetch(forge: &Forge, year: i32, local: &[FoundRepo], ask: bool) -> Result
     if !failed.is_empty() {
         preview::status(&format!("Could not download {} repo(s): {}", failed.len(), failed.join("; ")));
     }
+    preview::status(&format!(
+        "Downloaded {} of {} repos in {}.",
+        repos.len(),
+        missing.len(),
+        elapsed(started.elapsed())
+    ));
     Ok(Extra { repos, emails })
+}
+
+/// Rewrites the current terminal line, cut to fit a narrow terminal.
+fn redraw(text: &str) {
+    let dim = anstyle::Style::new().dimmed();
+    let fitted: String = text.chars().take(78).collect();
+    anstream::eprint!("\r\x1b[2K{dim}{fitted}{dim:#}");
+}
+
+/// `4.2s` or `3m 05s`.
+fn elapsed(d: Duration) -> String {
+    let secs = d.as_secs();
+    if secs < 60 { format!("{:.1}s", d.as_secs_f32()) } else { format!("{}m {:02}s", secs / 60, secs % 60) }
+}
+
+/// git's progress line, such as `Receiving objects:  45% (450/1000), 12.30 MiB | 2.10 MiB/s`,
+/// shortened to `receiving 45% · 12.30 MiB`.
+fn progress_text(line: &str) -> Option<String> {
+    let line = line.trim().trim_start_matches("remote:").trim();
+    let (stage, rest) = line.split_once(" objects:").or_else(|| line.split_once(" deltas:"))?;
+    let percent = rest.split_whitespace().next().filter(|p| p.ends_with('%'))?;
+    let stage = stage.to_lowercase();
+    match rest.split_once("), ").map(|(_, size)| size.split(" |").next().unwrap_or(size).trim()) {
+        Some(size) if !size.starts_with("done") => Some(format!("{stage} {percent} · {size}")),
+        _ => Some(format!("{stage} {percent}")),
+    }
 }
 
 fn ensure_login(forge: &Forge, ask: bool) -> Result<()> {
@@ -263,27 +310,27 @@ fn size(kb: u64) -> String {
     }
 }
 
-fn sync(forge: &Forge, full_name: &str, path: &Path) -> Result<()> {
+fn sync(forge: &Forge, full_name: &str, path: &Path, progress: &dyn Fn(&str)) -> Result<()> {
     if !path.exists() {
         let parent = path.parent().context("cache path has no parent")?;
         std::fs::create_dir_all(parent).with_context(|| format!("cannot create {}", parent.display()))?;
         let filter = format!("--filter=blob:limit={BLOB_LIMIT}");
         return match forge {
-            Forge::GitHub => github::clone(full_name, path, &filter),
-            Forge::GitLab(host) => gitlab::clone(host, full_name, path, &filter),
+            Forge::GitHub => github::clone(full_name, path, &filter, progress),
+            Forge::GitLab(host) => gitlab::clone(host, full_name, path, &filter, progress),
         };
     }
     let mut git = git_command(forge);
     // A bare clone has no fetch refspec of its own.
     git.arg("--git-dir").arg(path).args([
         "fetch",
-        "--quiet",
+        "--progress",
         "--prune",
         "origin",
         "+refs/heads/*:refs/heads/*",
         "+refs/tags/*:refs/tags/*",
     ]);
-    run_git(git)
+    run_git(git, progress)
 }
 
 /// On GitLab the clone keeps the remote glab set up (SSH or glab's HTTPS helper).
@@ -296,11 +343,43 @@ fn git_command(forge: &Forge) -> Command {
     git
 }
 
-fn run_git(mut command: Command) -> Result<()> {
-    let output = command.output().context("cannot run git")?;
-    if !output.status.success() {
-        let err = String::from_utf8_lossy(&output.stderr);
-        bail!("{}", err.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("git failed").trim());
+/// Runs a git download, passing on its progress. When it fails, the error is
+/// its last `fatal:` or `error:` line, or else its last line.
+fn run_git(mut command: Command, progress: &dyn Fn(&str)) -> Result<()> {
+    let mut child = command.stderr(Stdio::piped()).spawn().context("cannot run git")?;
+    let mut stderr = child.stderr.take().context("cannot read git's output")?;
+    let mut last = String::new();
+    let mut fatal = String::new();
+    let mut line = Vec::new();
+    let mut buf = [0u8; 4096];
+    let mut take = |line: &mut Vec<u8>| {
+        let text = String::from_utf8_lossy(line).trim().to_string();
+        line.clear();
+        match progress_text(&text) {
+            Some(p) => progress(&p),
+            None if text.starts_with("fatal:") || text.starts_with("error:") => fatal = text,
+            None if !text.is_empty() => last = text,
+            None => {}
+        }
+    };
+    loop {
+        let n = stderr.read(&mut buf).context("cannot read git's output")?;
+        if n == 0 {
+            break;
+        }
+        for &b in &buf[..n] {
+            // Progress redraws its line with `\r`.
+            if b == b'\r' || b == b'\n' {
+                take(&mut line);
+            } else {
+                line.push(b);
+            }
+        }
+    }
+    take(&mut line);
+    if !child.wait().context("cannot run git")?.success() {
+        let message = [fatal, last].into_iter().find(|m| !m.is_empty());
+        bail!("{}", message.as_deref().unwrap_or("git failed"));
     }
     Ok(())
 }
@@ -414,6 +493,50 @@ mod tests {
             assert_eq!(Forge::gitlab(None), Forge::GitLab("gitlab.com".into()));
             assert_eq!(Forge::gitlab(Some("")), Forge::GitLab("gitlab.com".into()));
         }
+    }
+
+    #[test]
+    fn git_progress_is_shortened() {
+        let text = |line: &str| progress_text(line);
+        assert_eq!(
+            text("Receiving objects:  45% (450/1000), 12.30 MiB | 2.10 MiB/s").as_deref(),
+            Some("receiving 45% · 12.30 MiB")
+        );
+        assert_eq!(text("remote: Counting objects:  10% (1/10)").as_deref(), Some("counting 10%"));
+        assert_eq!(text("Resolving deltas: 100% (5/5), done.").as_deref(), Some("resolving 100%"));
+        assert_eq!(
+            text("Receiving objects: 100% (9/9), 1.2 KiB | 1 MiB/s, done.").as_deref(),
+            Some("receiving 100% · 1.2 KiB")
+        );
+        assert_eq!(text("fatal: repository not found"), None);
+        assert_eq!(text("Cloning into bare repository 'x.git'..."), None);
+    }
+
+    #[test]
+    fn downloads_pass_on_progress_and_report_errors() {
+        let tmp = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| {
+            let ok = Command::new("git").args(args).current_dir(tmp.path()).output().unwrap().status.success();
+            assert!(ok, "git {args:?}");
+        };
+        git(&["init", "-q", "src"]);
+        std::fs::write(tmp.path().join("src/a.txt"), "hello\n".repeat(2000)).unwrap();
+        git(&["-C", "src", "add", "."]);
+        git(&["-C", "src", "-c", "user.name=A", "-c", "user.email=a@x.com", "commit", "-qm", "a"]);
+
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut clone = Command::new("git");
+        clone
+            .args(["clone", "--bare", "--no-local", "--progress"])
+            .arg(tmp.path().join("src"))
+            .arg(tmp.path().join("copy.git"));
+        run_git(clone, &|p| seen.borrow_mut().push(p.to_string())).unwrap();
+        assert!(seen.borrow().iter().any(|p| p.ends_with("100%")), "{:?}", seen.borrow());
+
+        let mut missing = Command::new("git");
+        missing.args(["clone", "--bare", "--progress"]).arg(tmp.path().join("nothing")).arg(tmp.path().join("x.git"));
+        let err = run_git(missing, &|_| {}).unwrap_err().to_string();
+        assert!(err.starts_with("fatal:"), "{err}");
     }
 
     #[test]

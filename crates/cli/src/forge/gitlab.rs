@@ -73,14 +73,14 @@ fn add_project(out: &mut Remotes, project: &Value, credited: bool) {
 
 /// `glab` clones with the protocol and credentials the user set up for it
 /// (SSH, or HTTPS with glab's helper), so gitreel never handles a token.
-pub(super) fn clone(host: &str, full_name: &str, path: &Path, filter: &str) -> Result<()> {
+pub(super) fn clone(host: &str, full_name: &str, path: &Path, filter: &str, progress: &dyn Fn(&str)) -> Result<()> {
     let mut glab = Command::new("glab");
     glab.args(["repo", "clone", full_name])
         .arg(path)
-        .args(["--", "--bare", "--quiet", filter])
+        .args(["--", "--bare", "--progress", filter])
         .env("GITLAB_HOST", host)
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
         .stdout(Stdio::null());
-    run_git(glab)
+    run_git(glab, progress)
 }

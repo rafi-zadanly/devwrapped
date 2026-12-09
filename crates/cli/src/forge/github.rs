@@ -40,8 +40,8 @@ pub(super) fn remotes(year: i32) -> Result<Remotes> {
 
 /// `gh` answers git's credential questions, so private repos work over
 /// HTTPS whatever protocol the user picked for gh.
-pub(super) fn clone(full_name: &str, path: &Path, filter: &str) -> Result<()> {
+pub(super) fn clone(full_name: &str, path: &Path, filter: &str, progress: &dyn Fn(&str)) -> Result<()> {
     let mut git = git_command(&super::Forge::GitHub);
-    git.args(["clone", "--bare", "--quiet", filter, &format!("https://github.com/{full_name}.git")]).arg(path);
-    run_git(git)
+    git.args(["clone", "--bare", "--progress", filter, &format!("https://github.com/{full_name}.git")]).arg(path);
+    run_git(git, progress)
 }

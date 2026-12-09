@@ -6,6 +6,8 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-09
+
 ### Added
 
 - An eras slide: your year in two to four eras, each named after the language
@@ -290,7 +292,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.11...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.12...HEAD
+[0.5.12]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.10...v0.5.11
 [0.5.10]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...v0.5.9

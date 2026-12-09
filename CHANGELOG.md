@@ -24,6 +24,11 @@ Notable changes to gitreel. The format follows
   gitreel like the video, so there is still no ffmpeg to install. Add
   `--no-music` for a silent video.
 
+### Changed
+
+- `story.gif` is now full size, 1080×1920 like the cards and the video,
+  instead of half size. The file is bigger (about 1 MB per slide).
+
 ## [0.5.11] - 2026-12-09
 
 ### Fixed

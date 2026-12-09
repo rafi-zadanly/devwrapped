@@ -37,8 +37,8 @@ pub const WIDE_SUMMARY_SIZE: (u32, u32) = (summary::WIDE.0 as u32, summary::WIDE
 /// README badge size (3:1).
 pub const BADGE_SIZE: (u32, u32) = (summary::BADGE.0 as u32, summary::BADGE.1 as u32);
 
-/// Animated story size: half a story card, small enough for chat apps.
-pub const GIF_SIZE: (u32, u32) = (SLIDE_SIZE.0 / 2, SLIDE_SIZE.1 / 2);
+/// Animated story size: the full story card, 1080×1920.
+pub const GIF_SIZE: (u32, u32) = SLIDE_SIZE;
 /// How long each slide stays up in the animated story, in hundredths of a second.
 const GIF_FRAME_DELAY: u16 = 250;
 

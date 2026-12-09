@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-09
+
+### Added
+
+- `export --save-json`, and a question in the guided run, write
+  `gitreel.json` next to the cards: every number, with private details hidden
+  the same way as on the cards.
+
 ## [0.5.6] - 2026-12-08
 
 ### Added
@@ -197,7 +205,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.3...v0.5.4

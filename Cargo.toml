@@ -3,15 +3,15 @@ resolver = "3"
 members = ["crates/core", "crates/render", "crates/cli"]
 
 [workspace.package]
-version = "0.5.9"
+version = "0.5.10"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/rafi-zadanly/gitreel"
 rust-version = "1.95"
 
 [workspace.dependencies]
-gitreel-core = { path = "crates/core", version = "0.5.9" }
-gitreel-render = { path = "crates/render", version = "0.5.9" }
+gitreel-core = { path = "crates/core", version = "0.5.10" }
+gitreel-render = { path = "crates/render", version = "0.5.10" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

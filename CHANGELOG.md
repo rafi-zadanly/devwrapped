@@ -6,6 +6,8 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-09
+
 ### Fixed
 
 - For a month or a quarter, the slide picker, the privacy questions and the
@@ -253,7 +255,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.9...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.10...HEAD
+[0.5.10]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...v0.5.7

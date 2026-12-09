@@ -237,7 +237,7 @@ fn count_lines(
     old_tree
         .changes()?
         .options(|o| {
-            o.track_path().track_rewrites(None);
+            o.track_path().track_rewrites(Some(gix::diff::Rewrites::default()));
         })
         .for_each_to_obtain_tree(&new_tree, |change| {
             let path = change.location().to_str_lossy();
@@ -262,10 +262,12 @@ fn count_lines(
             Ok(std::ops::ControlFlow::Continue(()))
         })?;
 
-    record.lines_added = added;
-    record.lines_deleted = deleted;
-    record.languages = per_language.into_iter().collect();
-    record.languages.sort();
+    if added + deleted <= lang::MAX_LINES_PER_COMMIT {
+        record.lines_added = added;
+        record.lines_deleted = deleted;
+        record.languages = per_language.into_iter().collect();
+        record.languages.sort();
+    }
     record.files = files;
     Ok(())
 }
@@ -299,6 +301,7 @@ fn shared_work(scan: &RepoScan) -> Vec<(String, String)> {
 
 fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, period: Period, me: Matcher) -> ScanResult {
     let mut seen = HashSet::new();
+    let mut copies = HashSet::new();
     let mut commits = Vec::new();
     let mut warnings = Vec::new();
     let mut infos = Vec::new();
@@ -327,9 +330,13 @@ fn merge(repos: &[FoundRepo], scans: Vec<RepoScan>, period: Period, me: Matcher)
         for id in scan.tagged.iter().filter(|id| my_ids.contains(id.as_str())) {
             tagged.insert(id.clone());
         }
-        // Forks and duplicate clones share commit ids; count each commit once.
-        commits.extend(scan.commits.into_iter().filter(|c| seen.insert(c.id.clone())));
-        previous.extend(scan.previous.into_iter().filter(|c| seen.insert(c.id.clone())));
+        // Forks and duplicate clones share commit ids; a rebased or
+        // cherry-picked copy has a new id but keeps its author, time and subject.
+        let mut first_copy = |c: &CommitRecord| {
+            seen.insert(c.id.clone()) && copies.insert((c.timestamp, c.author.clone(), c.subject.clone()))
+        };
+        commits.extend(scan.commits.into_iter().filter(|c| first_copy(c)));
+        previous.extend(scan.previous.into_iter().filter(|c| first_copy(c)));
         for (id, name) in teammates_here {
             if seen_others.insert(id) {
                 *teammates.entry(name).or_default() += 1;

@@ -245,7 +245,8 @@ pub fn is_fix(subject: &str) -> bool {
 
 /// True for `git revert` subjects and `revert:` conventional commits.
 pub fn is_revert(subject: &str) -> bool {
-    subject.trim_start().to_ascii_lowercase().starts_with("revert")
+    let lower = subject.trim_start().to_ascii_lowercase();
+    lower.strip_prefix("revert").is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
 }
 
 /// True when the subject says the work is still in progress.
@@ -365,6 +366,14 @@ pub fn is_bot(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reverts_are_git_reverts_or_revert_commits() {
+        assert!(is_revert("Revert \"feat: login\""));
+        assert!(is_revert("revert(api): drop cache"));
+        assert!(!is_revert("reverted the flag by hand"));
+        assert!(!is_revert("revertible migrations"));
+    }
 
     #[test]
     fn formats_thousands() {

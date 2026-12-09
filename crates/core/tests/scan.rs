@@ -222,3 +222,58 @@ fn team_mode_counts_every_author_once() {
     assert_eq!(members, [("Ada Lovelace", 2), ("Me", 1)]);
     assert_eq!(team.wrapped.totals.commits, 3);
 }
+
+fn repo(tmp: &Path, name: &str) -> std::path::PathBuf {
+    let dir = tmp.join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    git(&dir, &["init", "-q", "-b", "main"], &[]);
+    git(&dir, &["config", "user.email", ME], &[]);
+    git(&dir, &["config", "user.name", "Me"], &[]);
+    git(&dir, &["config", "commit.gpgsign", "false"], &[]);
+    dir
+}
+
+fn wrap(tmp: &Path) -> gitreel_core::Wrapped {
+    let repos = find_repos(&[tmp.to_path_buf()], &DiscoverOptions::default());
+    let opts =
+        ScanOptions { period: gitreel_core::Period::year(2026), extra_emails: vec![ME.into()], ..Default::default() };
+    metrics::compute(&scan(&repos, &opts).unwrap(), Date::new(2026, 12, 31))
+}
+
+#[test]
+fn moves_imports_and_rebased_copies_add_no_lines() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = repo(tmp.path(), "app");
+    commit(&a, "main.rs", &lines(40), "feat: start", "2026-02-01T10:00:00+00:00", ME, "Me");
+
+    std::fs::create_dir_all(a.join("src")).unwrap();
+    git(&a, &["mv", "main.rs", "src/main.rs"], &[]);
+    commit(&a, "src/main.rs", &lines(40), "refactor: move into src", "2026-02-02T10:00:00+00:00", ME, "Me");
+
+    std::fs::create_dir_all(a.join("imported")).unwrap();
+    for i in 0..3 {
+        std::fs::write(a.join(format!("imported/part{i}.rs")), lines(4_000)).unwrap();
+    }
+    commit(&a, "imported/part0.rs", &lines(4_000), "chore: import library", "2026-02-03T10:00:00+00:00", ME, "Me");
+
+    std::fs::create_dir_all(a.join(".agents")).unwrap();
+    commit(&a, ".agents/skill.md", &lines(300), "chore: add agent skill", "2026-02-04T10:00:00+00:00", ME, "Me");
+
+    git(&a, &["checkout", "-q", "-b", "feature"], &[]);
+    commit(&a, "src/extra.rs", &lines(5), "feat: extra", "2026-02-05T10:00:00+00:00", ME, "Me");
+    git(&a, &["checkout", "-q", "main"], &[]);
+    git(
+        &a,
+        &["cherry-pick", "feature"],
+        &[
+            ("GIT_COMMITTER_DATE", "2026-02-06T10:00:00+00:00"),
+            ("GIT_COMMITTER_EMAIL", ME),
+            ("GIT_COMMITTER_NAME", "Me"),
+        ],
+    );
+
+    let w = wrap(tmp.path());
+    assert_eq!(w.totals.commits, 5, "the cherry-picked copy counts once");
+    assert_eq!(w.churn.total.added, 45, "start 40 + extra 5; the move, the import and the skill add nothing");
+    assert_eq!(w.churn.total.deleted, 0);
+}

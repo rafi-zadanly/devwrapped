@@ -23,7 +23,25 @@ const EXCLUDED_FILES: &[&str] = &[
     "deno.lock",
 ];
 
-const EXCLUDED_SUFFIXES: &[&str] = &[".min.js", ".min.css", ".map", ".snap", ".svg", ".lock"];
+const EXCLUDED_SUFFIXES: &[&str] = &[
+    ".min.js",
+    ".min.css",
+    ".map",
+    ".snap",
+    ".svg",
+    ".lock",
+    ".po",
+    ".pot",
+    ".csv",
+    ".tsv",
+    ".ipynb",
+    ".pbxproj",
+    ".pb.go",
+    "_pb2.py",
+    ".g.dart",
+    ".freezed.dart",
+    ".designer.cs",
+];
 
 /// Folders that hold build output or third-party code when they get committed.
 const EXCLUDED_DIRS: &[&str] = &[
@@ -32,20 +50,27 @@ const EXCLUDED_DIRS: &[&str] = &[
     "dist",
     "build",
     "out",
-    ".next",
-    ".nuxt",
     "coverage",
     "target",
     "__generated__",
     "generated",
     "third_party",
     "bower_components",
-    ".yarn",
+    "venv",
+    "site-packages",
+    "pods",
 ];
+
+/// Hidden folders hold tool state and copied-in files (`.yarn`, `.next`,
+/// agent skill packs); CI config is the exception people write by hand.
+const KEPT_HIDDEN_DIRS: &[&str] = &[".github", ".gitlab", ".circleci"];
 
 /// A single file changing by more lines than this in one commit is almost
 /// always generated, vendored or a data dump, not something a person typed.
 pub const MAX_LINES_PER_FILE: u64 = 5_000;
+/// A commit changing more lines than this is an import, a scaffold or a mass
+/// move, so its line counts are left out.
+pub const MAX_LINES_PER_COMMIT: u64 = 10_000;
 
 /// True if a path should not count toward lines added or deleted.
 pub fn is_excluded(path: &str) -> bool {
@@ -54,7 +79,7 @@ pub fn is_excluded(path: &str) -> bool {
     let file = parts.next().unwrap_or(&lower);
     EXCLUDED_FILES.contains(&file)
         || EXCLUDED_SUFFIXES.iter().any(|s| file.ends_with(s))
-        || parts.any(|dir| EXCLUDED_DIRS.contains(&dir))
+        || parts.any(|dir| EXCLUDED_DIRS.contains(&dir) || (dir.starts_with('.') && !KEPT_HIDDEN_DIRS.contains(&dir)))
 }
 
 /// Map a path to a language name by its extension or well-known file name.
@@ -131,6 +156,17 @@ mod tests {
         assert!(is_excluded("web/dist/app.js"));
         assert!(!is_excluded("src/distance.rs"));
         assert!(!is_excluded("dist.rs"));
+    }
+
+    #[test]
+    fn excludes_hidden_folders_and_generated_files_but_not_ci() {
+        assert!(is_excluded(".agents/skills/seo/SKILL.md"));
+        assert!(is_excluded("web/.next/server/page.js"));
+        assert!(!is_excluded(".github/workflows/ci.yml"));
+        assert!(!is_excluded(".gitignore"));
+        assert!(is_excluded("addons/sale/i18n/id.po"));
+        assert!(is_excluded("api/user.pb.go"));
+        assert!(is_excluded("data/cities.csv"));
     }
 
     #[test]

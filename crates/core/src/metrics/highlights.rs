@@ -3,7 +3,7 @@
 //! Each function takes the period's commits sorted by time. Thresholds keep
 //! weak signals off the cards; they are listed in `docs/METRICS.md`.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use super::share;
 use crate::date::Date;
@@ -183,7 +183,7 @@ fn canonical_type(kind: &str) -> &'static str {
 pub(super) fn fun_facts(commits: &[&CommitRecord]) -> FunFacts {
     FunFacts {
         rapid_fire: rapid_fire(commits),
-        time_zones: commits.iter().map(|c| c.offset).collect::<HashSet<_>>().len() as u32,
+        time_zones: time_zones(commits),
         reverts: commits.iter().filter(|c| text::is_revert(&c.subject)).count() as u32,
         wips: commits.iter().filter(|c| text::is_wip(&c.subject)).count() as u32,
         special_days: SPECIAL_DAYS
@@ -192,6 +192,20 @@ pub(super) fn fun_facts(commits: &[&CommitRecord]) -> FunFacts {
             .map(|(_, _, name)| *name)
             .collect(),
     }
+}
+
+/// Daylight saving moves a place's offset by an hour, so offsets an hour apart count as one zone.
+fn time_zones(commits: &[&CommitRecord]) -> u32 {
+    let offsets: BTreeSet<i32> = commits.iter().map(|c| c.offset).collect();
+    let mut zones = 0;
+    let mut previous: Option<i32> = None;
+    for offset in offsets {
+        if previous.is_none_or(|p| offset - p > 3600) {
+            zones += 1;
+        }
+        previous = Some(offset);
+    }
+    zones
 }
 
 /// Most commits inside any 60-minute window.
@@ -289,6 +303,9 @@ mod tests {
         let mut tokyo = commit(0, d(5, 5), 9, "from Tokyo");
         tokyo.offset = 9 * 3600;
         commits.push(tokyo);
+        let mut summer_at_home = commit(0, d(7, 1), 9, "summer time");
+        summer_at_home.offset = 3600;
+        commits.push(summer_at_home);
         let w = compute(&scan(commits), d(12, 31));
         assert_eq!(w.fun.rapid_fire.as_ref().map(|r| r.commits), Some(6));
         assert_eq!((w.fun.time_zones, w.fun.reverts, w.fun.wips), (2, 1, 6));

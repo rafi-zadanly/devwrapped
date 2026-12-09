@@ -6,6 +6,8 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-09
+
 ### Changed
 
 - Just looking is now a clear way out of the guided run: press Esc (or `q`)
@@ -319,7 +321,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.13...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.14...HEAD
+[0.5.14]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.12...v0.5.13
 [0.5.12]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.10...v0.5.11

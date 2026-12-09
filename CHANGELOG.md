@@ -6,6 +6,31 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-09
+
+### Added
+
+- The guided run asks what to make: story cards, badge, versus card, share
+  file or team card, any mix. It asks only what those need, and one that fails
+  (such as a team card for a repo with one author) does not stop the rest.
+- The guided run remembers your answers in your config folder
+  (`~/.config/gitreel/answers.json`) and offers them as the defaults next time.
+- After the guided run, gitreel prints the commands that make the same things
+  without the questions, and offers to open the output folder.
+- `gitreel versus` without a file finds your friend's share file for the same
+  period in this folder, `~/Downloads` or `~/Desktop`, and asks which when
+  there are several.
+- `gitreel share --out` takes a folder as well as a file.
+- `--github` and `--gitlab` downloads show live progress for each repo, the
+  time each took and the total.
+
+### Fixed
+
+- `gitreel update` could say the old version was the latest for a while after
+  a release; it now asks the GitHub API first.
+- A failed download shows git's actual error, not its last line of advice.
+- Help text said "year" where a month or quarter works too.
+
 ## [0.5.8] - 2026-12-09
 
 ### Fixed
@@ -219,7 +244,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.9...HEAD
+[0.5.9]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...v0.5.6

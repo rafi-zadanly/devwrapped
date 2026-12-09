@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "gitreel"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "anstream",
  "anstyle",
@@ -522,7 +522,7 @@ dependencies = [
 
 [[package]]
 name = "gitreel-core"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "gix",
  "rayon",
@@ -535,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "gitreel-render"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "gif",
  "gitreel-core",

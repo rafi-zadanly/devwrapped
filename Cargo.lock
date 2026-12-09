@@ -515,6 +515,7 @@ dependencies = [
  "gitreel-core",
  "gitreel-render",
  "rayon",
+ "serde",
  "serde_json",
  "tempfile",
 ]

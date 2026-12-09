@@ -28,10 +28,10 @@ fn main() {
     if only.is_none() {
         let story = [
             (SlideKind::Commits, "poster"),
+            (SlideKind::Mood, "paper"),
             (SlideKind::Heatmap, "neon"),
-            (SlideKind::Words, "paper"),
             (SlideKind::Habits, "terminal"),
-            (SlideKind::Languages, "poster"),
+            (SlideKind::Eras, "poster"),
             (SlideKind::Archetype, "neon"),
         ];
         let svgs: Vec<String> = story

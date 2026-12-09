@@ -166,6 +166,8 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
         .with_prompt("Also make story.mp4, a video for Reels, Stories or TikTok?")
         .default(true)
         .interact()?;
+    let save_json =
+        Confirm::with_theme(&ui).with_prompt("Also save every number as gitreel.json?").default(false).interact()?;
     let out: String = Input::with_theme(&ui)
         .with_prompt("Save to")
         .default(format!("gitreel-{}", w.period.slug()))
@@ -179,6 +181,7 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
         no_summary: false,
         gif,
         video,
+        save_json,
         handle: Some(handle).filter(|h| !h.trim().is_empty()),
         redact: privacy == Privacy::Redact,
         mask_names: privacy == Privacy::MaskNames,

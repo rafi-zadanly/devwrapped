@@ -182,6 +182,9 @@ pub struct ExportArgs {
     /// Also write story.mp4, the slides as a video for Reels, Stories and TikTok.
     #[arg(long)]
     video: bool,
+    /// Also write gitreel.json with every number, with private details hidden like on the cards.
+    #[arg(long)]
+    save_json: bool,
     /// Your handle, such as @ada, shown in the footer of every card.
     #[arg(long, value_name = "HANDLE")]
     handle: Option<String>,

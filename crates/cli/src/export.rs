@@ -124,6 +124,17 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         })
         .collect::<Result<Vec<_>>>()?;
     written.extend(story_paths);
+    if args.save_json {
+        let mut data = base.clone();
+        if consent.values().any(|ok| !ok) {
+            hide_private(&mut data, args.mask_names);
+        }
+        std::fs::create_dir_all(&out).with_context(|| format!("cannot create {}", out.display()))?;
+        let path = out.join("gitreel.json");
+        std::fs::write(&path, serde_json::to_string_pretty(&data)? + "\n")
+            .with_context(|| format!("cannot write {}", path.display()))?;
+        written.push(path);
+    }
 
     println!();
     println!("{BOLD}Wrote {} file(s) to {}{BOLD:#}", written.len(), out.display());

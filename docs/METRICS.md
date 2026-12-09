@@ -83,6 +83,43 @@ Each subject gets a score:
 Scores of 4 or more qualify. The highest score wins; on a tie the later commit
 wins. During `export` you can pick any of the top five instead.
 
+### Commit mood
+
+Each subject gets a mood score: +1 for each win word, −1 for each struggle
+word, kept between −2 and +2. Most subjects score 0.
+
+- **Win words**: `feat`, `feature`, `finally`, `works`, `working`, `done`,
+  `ship`, `shipped`, `ships`, `release`, `released`, `launch`, `launched`,
+  `clean`, `cleanup`, `polish`, `improve`, `improved`, `faster`, `perf`,
+  `simplify`, `simplified`, `stable`, `complete`, `completed`, `yay`, `nice`,
+  `great`, `love`, `akhirnya`, `beres`, `selesai`, `berhasil`, `rapi`, `mantap`.
+- **Struggle words**: the fix words above, plus `bug`, `bugs`, `broken`,
+  `break`, `breaks`, `crash`, `crashes`, `crashed`, `error`, `errors`,
+  `fail`, `fails`, `failed`, `failing`, `failure`, `flaky`, `wrong`, `typo`,
+  `stuck`, `hack`, `hacky`, `workaround`, `revert`, `again`, `why`, `please`,
+  `pls`, `plz`, `help`, `oops`, `ugh`, `wtf`, `argh`, `damn`, `dammit`,
+  `kenapa`, `tolong`, `rusak`, `gagal`, `salah`.
+
+A commit with a positive score counts as a win, a negative one as a struggle.
+The slide needs at least **10** of them, on at least **4** weeks (days for a
+month).
+
+The arc has one point per 7 days from the first day of the period (per day
+for a month), up to today. A point is the average score of every commit in it
+and in the points just before and after, so one odd commit does not make a
+storm. Points without commits stay empty; on the card, a gap of three or more
+empty points breaks the line instead of drawing a mood nobody had.
+
+**Best week** and **rock bottom** are the highest point above zero and the
+lowest below it; the first wins ties. Each quotes the commit in that point
+with the highest (or lowest) score, if one leans the same way.
+
+| Forecast | Rule |
+| --- | --- |
+| Mostly sunny | at least 60% of the points are above zero |
+| Stormy | at least 60% of the points are below zero |
+| Sun and storms | anything else |
+
 ## Lines added and deleted
 
 Each counted commit is diffed against its **first parent** (or the empty tree

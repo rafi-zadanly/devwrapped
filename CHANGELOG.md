@@ -13,6 +13,11 @@ Notable changes to gitreel. The format follows
   all year. Bars show the commits per month in each era's color, and each era
   can carry one vibe: your busiest stretch, after dark or the cleanup. The
   rules are in `docs/METRICS.md`.
+- A commit mood slide: your messages as a weather report ("Mostly sunny",
+  "Stormy" or "Sun and storms"), with the mood week by week (day by day for
+  a month) as a line: wins above, struggles below. It names your best week
+  and your rock bottom, with the commit that sounds most like each. The
+  quotes are commit messages, so `export` asks before showing them.
 
 ## [0.5.11] - 2026-12-09
 

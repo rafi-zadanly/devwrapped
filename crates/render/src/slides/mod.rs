@@ -2,7 +2,7 @@
 //!
 //! This file holds the shared drawing context and the core slides. The
 //! highlight slides (moments, shipping, fun facts) are in [`highlights`], the
-//! slides that follow the whole period (eras) in [`arcs`].
+//! slides that follow the whole period (mood, eras) in [`arcs`].
 
 mod arcs;
 mod highlights;
@@ -201,6 +201,7 @@ pub(crate) fn render(ctx: &mut Ctx, kind: SlideKind) {
         SlideKind::Shipping => highlights::shipping(ctx),
         SlideKind::FunFacts => highlights::fun_facts(ctx),
         SlideKind::Words => words(ctx),
+        SlideKind::Mood => arcs::mood(ctx),
         SlideKind::Heatmap => heatmap(ctx),
         SlideKind::Habits => habits(ctx),
         SlideKind::Repos => repos(ctx),

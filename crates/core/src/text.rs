@@ -194,6 +194,89 @@ const DESPERATE_WORDS: &[&str] = &[
     "kenapa", "tolong", "coba", "akhirnya", "semoga",
 ];
 
+/// Words that sound like a win: shipping, finishing, making things better.
+const WIN_WORDS: &[&str] = &[
+    "feat",
+    "feature",
+    "finally",
+    "works",
+    "working",
+    "done",
+    "ship",
+    "shipped",
+    "ships",
+    "release",
+    "released",
+    "launch",
+    "launched",
+    "clean",
+    "cleanup",
+    "polish",
+    "improve",
+    "improved",
+    "faster",
+    "perf",
+    "simplify",
+    "simplified",
+    "stable",
+    "complete",
+    "completed",
+    "yay",
+    "nice",
+    "great",
+    "love",
+    "akhirnya",
+    "beres",
+    "selesai",
+    "berhasil",
+    "rapi",
+    "mantap",
+];
+
+/// Words that sound like a struggle: bugs, failures, pleading. The fix family counts too.
+const STRUGGLE_WORDS: &[&str] = &[
+    "bug",
+    "bugs",
+    "broken",
+    "break",
+    "breaks",
+    "crash",
+    "crashes",
+    "crashed",
+    "error",
+    "errors",
+    "fail",
+    "fails",
+    "failed",
+    "failing",
+    "failure",
+    "flaky",
+    "wrong",
+    "typo",
+    "stuck",
+    "hack",
+    "hacky",
+    "workaround",
+    "revert",
+    "again",
+    "why",
+    "please",
+    "pls",
+    "plz",
+    "help",
+    "oops",
+    "ugh",
+    "wtf",
+    "argh",
+    "damn",
+    "dammit",
+    "kenapa",
+    "tolong",
+    "rusak",
+    "gagal",
+    "salah",
+];
+
 /// Remove `feat(scope)!: ` style prefixes.
 pub fn strip_conventional_prefix(subject: &str) -> &str {
     if let Some(caps) = CONVENTIONAL_PREFIX.captures(subject) {
@@ -301,6 +384,23 @@ pub fn desperation_score(subject: &str, hour: u8) -> u32 {
         score += 2;
     }
     score
+}
+
+/// How a commit message feels, from −2 (struggle) to 2 (win): one point per
+/// win word, minus one per struggle word. Most messages score 0.
+pub fn mood_score(subject: &str) -> i32 {
+    raw_tokens(subject)
+        .map(|t| {
+            if WIN_WORDS.contains(&t.as_str()) {
+                1
+            } else if STRUGGLE_WORDS.contains(&t.as_str()) || FIX_WORDS.contains(&t.as_str()) {
+                -1
+            } else {
+                0
+            }
+        })
+        .sum::<i32>()
+        .clamp(-2, 2)
 }
 
 /// `1546` → `1,546`.
@@ -413,6 +513,17 @@ mod tests {
         // Night alone plus a repeated "and" is not desperation.
         assert!(desperation_score("feat(reports): filter Finance and Analytics by Client and Project", 2) < 4);
         assert_eq!(desperation_score("fix fix fix", 14), 4);
+    }
+
+    #[test]
+    fn scores_the_mood_of_a_message() {
+        assert_eq!(mood_score("feat: dark mode"), 1);
+        assert_eq!(mood_score("finally works, shipped"), 2);
+        assert_eq!(mood_score("fix fix fix PLEASE"), -2);
+        assert_eq!(mood_score("fix: flaky test"), -2);
+        assert_eq!(mood_score("feat: fix the login bug"), -1);
+        assert_eq!(mood_score("update readme"), 0);
+        assert_eq!(mood_score("akhirnya beres"), 2);
     }
 
     #[test]

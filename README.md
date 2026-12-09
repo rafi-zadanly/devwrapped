@@ -102,16 +102,17 @@ that story, one moment per slide.
 | --- | --- | --- |
 | 1 | Year in commits | Total commits, the change since last year, your biggest day, your first and last commit |
 | 2 | Favorite word | The word you used most, how often you wrote “fix”, your most desperate commit |
-| 3 | Heatmap | Every day of the year, your longest streak, your biggest month and your longest break |
-| 4 | Time habits | Your peak hour and weekday on a 24-hour clock, late-night and weekend shares |
-| 5 | Write, delete, repeat | Lines written and deleted, your biggest single commits, the file you couldn't leave alone |
-| 6 | Shipped | New projects, release tags, and your commits by type |
-| 7 | Repos | Your ride-or-die repo and the one that went quiet |
-| 8 | Language journey | The language you started the year in and the one you ended in |
-| 9 | Collaborators | Co-authors and the people committing next to you |
-| 10 | Fun facts | Rapid-fire hours, time zones, holiday commits, reverts, WIPs |
-| 11 | Eras | Your year in two to four eras, each named after the language (or repo) that led it |
-| 12 | Archetype | One nickname, earned by an explainable rule, and how you compare with last year |
+| 3 | Commit mood | A weather report for your messages: wins above the line, struggles below, your best week and rock bottom |
+| 4 | Heatmap | Every day of the year, your longest streak, your biggest month and your longest break |
+| 5 | Time habits | Your peak hour and weekday on a 24-hour clock, late-night and weekend shares |
+| 6 | Write, delete, repeat | Lines written and deleted, your biggest single commits, the file you couldn't leave alone |
+| 7 | Shipped | New projects, release tags, and your commits by type |
+| 8 | Repos | Your ride-or-die repo and the one that went quiet |
+| 9 | Language journey | The language you started the year in and the one you ended in |
+| 10 | Collaborators | Co-authors and the people committing next to you |
+| 11 | Fun facts | Rapid-fire hours, time zones, holiday commits, reverts, WIPs |
+| 12 | Eras | Your year in two to four eras, each named after the language (or repo) that led it |
+| 13 | Archetype | One nickname, earned by an explainable rule, and how you compare with last year |
 
 Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link

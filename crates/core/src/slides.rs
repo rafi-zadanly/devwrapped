@@ -10,6 +10,7 @@ use crate::period::Span;
 pub enum SlideKind {
     Commits,
     Words,
+    Mood,
     Heatmap,
     Habits,
     Moments,
@@ -24,9 +25,10 @@ pub enum SlideKind {
 
 impl SlideKind {
     /// Story order. The eras look back on the whole year; the archetype is the finale.
-    pub const ALL: [SlideKind; 12] = [
+    pub const ALL: [SlideKind; 13] = [
         SlideKind::Commits,
         SlideKind::Words,
+        SlideKind::Mood,
         SlideKind::Heatmap,
         SlideKind::Habits,
         SlideKind::Moments,
@@ -46,6 +48,7 @@ impl SlideKind {
             SlideKind::Shipping => "shipping",
             SlideKind::FunFacts => "fun-facts",
             SlideKind::Words => "words",
+            SlideKind::Mood => "mood",
             SlideKind::Heatmap => "heatmap",
             SlideKind::Habits => "habits",
             SlideKind::Repos => "repos",
@@ -68,6 +71,7 @@ impl SlideKind {
             SlideKind::Shipping => "Shipped",
             SlideKind::FunFacts => "Fun facts",
             SlideKind::Words => "Favorite word",
+            SlideKind::Mood => "Commit mood",
             SlideKind::Heatmap => "Heatmap",
             SlideKind::Habits => "Time habits",
             SlideKind::Repos => "Favorite & abandoned repos",
@@ -93,6 +97,7 @@ impl SlideKind {
             SlideKind::Repos => w.repos.favorite.is_some(),
             SlideKind::Languages => !w.languages.top.is_empty(),
             SlideKind::Eras => w.eras.is_some(),
+            SlideKind::Mood => w.mood.is_some(),
             SlideKind::Collaborators => !w.collaborators.co_authors.is_empty() || !w.collaborators.teammates.is_empty(),
             // Totals need line counts; the hot file needs only file paths.
             SlideKind::Moments => w.churn.total.added + w.churn.total.deleted > 0 || w.moments.hot_file.is_some(),
@@ -122,6 +127,12 @@ impl SlideKind {
                 moment(&w.last_commit);
             }
             SlideKind::Words => moment(&w.words.desperate),
+            SlideKind::Mood => {
+                if let Some(m) = &w.mood {
+                    moment(&m.low.as_ref().and_then(|p| p.commit.clone()));
+                    moment(&m.high.as_ref().and_then(|p| p.commit.clone()));
+                }
+            }
             SlideKind::Habits => moment(&w.habits.latest_night),
             SlideKind::Repos => {
                 for r in w.repos.favorite.iter().chain(w.repos.abandoned.iter()) {

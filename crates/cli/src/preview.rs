@@ -146,6 +146,23 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                     );
                 }
             }
+            SlideKind::Mood => {
+                let Some(m) = &w.mood else { continue };
+                println!("   {ACCENT}{}{ACCENT:#} — {}", m.forecast.name(), m.forecast.tagline());
+                println!("   {}", mood_line(&m.arc));
+                println!("   {} wins · {} struggles", int(u64::from(m.wins)), int(u64::from(m.struggles)));
+                let unit = if m.bucket_days == 1 { "day" } else { "week" };
+                for (label, point) in [(format!("best {unit}"), &m.high), ("rock bottom".to_string(), &m.low)] {
+                    let Some(p) = point else { continue };
+                    let when = match (p.start, p.end) {
+                        (Some(a), Some(b)) if a == b => format!(" {}", a.short()),
+                        (Some(a), Some(b)) => format!(" {} – {}", a.short(), b.short()),
+                        _ => String::new(),
+                    };
+                    let quote = p.commit.as_ref().map(|c| format!(" “{}”", c.subject)).unwrap_or_default();
+                    println!("   {DIM}{label}{when}{quote}{DIM:#}");
+                }
+            }
             SlideKind::Heatmap => {
                 heatmap(w);
                 if let Some(s) = &w.calendar.longest_streak {
@@ -261,6 +278,22 @@ fn sparkline(values: &[u32]) -> String {
     const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
     let max = values.iter().copied().max().unwrap_or(0).max(1);
     values.iter().map(|&v| BARS[(v as usize * 7).div_ceil(max as usize).min(7)]).collect()
+}
+
+/// The mood arc as one line of bars: green above zero, pink below, blank without commits.
+fn mood_line(arc: &[Option<f64>]) -> String {
+    const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    let max = arc.iter().flatten().fold(0.0f64, |m, v| m.max(v.abs())).max(0.1);
+    arc.iter()
+        .map(|v| match v {
+            None => " ".to_string(),
+            Some(v) => {
+                let bar = BARS[((v + max) / (2.0 * max) * 7.0).round().clamp(0.0, 7.0) as usize];
+                let style = if *v < 0.0 { PINK } else { ACCENT };
+                format!("{style}{bar}{style:#}")
+            }
+        })
+        .collect()
 }
 
 /// GitHub-style heatmap: weeks across, Monday to Sunday down.

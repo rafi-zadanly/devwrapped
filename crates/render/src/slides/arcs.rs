@@ -1,14 +1,167 @@
-//! Slides that follow the whole period as one line: the eras.
+//! Slides that follow the whole period as one line: the commit mood and the eras.
 //!
 //! Same frame as the other slides: an eyebrow at y = 430, a hero below it,
 //! and content that ends above y = 1700.
 
 use gitreel_core::date::short_month_name;
-use gitreel_core::model::{EraKind, Eras};
+use gitreel_core::model::{EraKind, Eras, Mood, MoodPoint};
+use gitreel_core::period::Span;
 
-use super::{BOTTOM, Ctx, int, pct, series_colors};
+use super::{BOTTOM, Ctx, date_range, int, pct, series_colors};
 use crate::svg::Anchor;
-use crate::theme::{CONTENT_W, MARGIN};
+use crate::theme::{CONTENT_W, MARGIN, Style, W};
+
+// ── Commit mood ────────────────────────────────────────────────────────────
+
+/// The chart's zero line and how far the arc may swing from it.
+const MOOD_ZERO: f32 = 1050.0;
+const MOOD_SWING: f32 = 170.0;
+/// Points without commits in a row that break the line.
+const MOOD_BREAK: usize = 3;
+
+pub(super) fn mood(c: &mut Ctx) {
+    let w = c.w;
+    let Some(mood) = &w.mood else { return };
+    c.eyebrow(430.0, "Your commit mood");
+    c.lead(540.0, &format!("The forecast for your {}:", w.period.noun()));
+    let hero = c.hero_color();
+    c.hero(MARGIN - 4.0, 690.0, mood.forecast.name(), 170.0, CONTENT_W, hero, Anchor::Start);
+    let fg = c.p.fg;
+    c.svg.text(MARGIN, 770.0, c.t.body, 38.0, fg, Anchor::Start, mood.forecast.tagline());
+
+    mood_chart(c, mood);
+
+    let muted = c.p.muted;
+    let counts = format!(
+        "{} commits sounded like a win, {} like a struggle.",
+        int(u64::from(mood.wins)),
+        int(u64::from(mood.struggles))
+    );
+    let size = c.t.body.fit(&counts, CONTENT_W, 32.0, 24.0);
+    c.svg.text(MARGIN, 1370.0, c.t.body, size, muted, Anchor::Start, &counts);
+
+    let unit = if mood.bucket_days == 1 { "day" } else { "week" };
+    let rows = [(format!("Best {unit}"), &mood.high), ("Rock bottom".to_string(), &mood.low)];
+    let mut y = 1450.0;
+    for (label, point) in rows {
+        if let Some(point) = point.as_ref().filter(|p| p.start.is_some() || p.commit.is_some()) {
+            mood_row(c, y, &label, point);
+            y += 130.0;
+        }
+    }
+}
+
+/// The arc over the period: wins above the zero line, struggles below.
+fn mood_chart(c: &mut Ctx, mood: &Mood) {
+    let colors = series_colors(c.p, c.t.style);
+    let ((up, up_opacity), (down, down_opacity)) = (colors[0], colors[1]);
+    let (fg, muted) = (c.p.fg, c.p.muted);
+    let points = mood.arc.len();
+    let x_of = |p: usize| MARGIN + CONTENT_W * p as f32 / (points.max(2) - 1) as f32;
+    // Scale to the biggest swing, so a calm year still shows its shape.
+    let max = mood.arc.iter().flatten().fold(0.0f64, |m, v| m.max(v.abs())).max(0.1);
+    let y_of = |v: f64| MOOD_ZERO - (v / max) as f32 * MOOD_SWING;
+
+    // One stretch of line per run of points with commits. Short gaps (a
+    // weekend) are bridged; a long break gets no line, so no mood is made up.
+    let mut runs: Vec<Vec<(f32, f32)>> = Vec::new();
+    let mut gap = MOOD_BREAK;
+    for (p, value) in mood.arc.iter().enumerate() {
+        let Some(v) = value else {
+            gap += 1;
+            continue;
+        };
+        if gap >= MOOD_BREAK {
+            runs.push(Vec::new());
+        }
+        runs.last_mut().expect("a run was just started").push((x_of(p), y_of(*v)));
+        gap = 0;
+    }
+
+    let above = c.svg.id("moodup");
+    let below = c.svg.id("mooddown");
+    let (left, top) = (MARGIN - 20.0, MOOD_ZERO - MOOD_SWING - 20.0);
+    let (width, half) = (CONTENT_W + 40.0, MOOD_SWING + 20.0);
+    c.svg.def(format!(
+        r#"<clipPath id="{above}"><rect x="{left}" y="{top}" width="{width}" height="{half}"/></clipPath><clipPath id="{below}"><rect x="{left}" y="{MOOD_ZERO}" width="{width}" height="{half}"/></clipPath>"#
+    ));
+    for run in &runs {
+        let line: Vec<String> = run.iter().map(|(x, y)| format!("{x:.1} {y:.1}")).collect();
+        let (first_x, last_x) = (run[0].0, run[run.len() - 1].0);
+        let area = format!("M{first_x:.1} {MOOD_ZERO} L{} L{last_x:.1} {MOOD_ZERO} Z", line.join(" L"));
+        for (clip, color, opacity) in [(&above, up, up_opacity), (&below, down, down_opacity)] {
+            c.svg.push(format!(
+                r#"<path d="{area}" fill="{color}" fill-opacity="{:.3}" clip-path="url(#{clip})"/>"#,
+                opacity * 0.85
+            ));
+        }
+        if run.len() > 1 {
+            c.svg.push(format!(
+                r#"<path d="M{}" fill="none" stroke="{fg}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>"#,
+                line.join(" L")
+            ));
+        } else {
+            c.svg.circle(run[0].0, run[0].1, 5.0, fg, 1.0);
+        }
+    }
+    c.svg.line(MARGIN, MOOD_ZERO, W - MARGIN, MOOD_ZERO, fg, 2.0, 0.35);
+    let label = c.t.label;
+    c.svg.text(MARGIN, MOOD_ZERO - MOOD_SWING - 30.0, label, 22.0, muted, Anchor::Start, "wins");
+    c.svg.text(MARGIN, MOOD_ZERO + MOOD_SWING + 44.0, label, 22.0, muted, Anchor::Start, "struggles");
+
+    for (point, color) in [(&mood.high, up), (&mood.low, down)] {
+        if let Some(p) = point {
+            let (x, y) = (x_of(p.bucket), y_of(p.value));
+            c.svg.circle(x, y, 16.0, fg, 1.0);
+            c.svg.circle(x, y, 10.0, color, 1.0);
+        }
+    }
+    ticks(c, mood, x_of);
+}
+
+/// Month initials below a year or quarter, day numbers below a month.
+fn ticks(c: &mut Ctx, mood: &Mood, x_of: impl Fn(usize) -> f32) {
+    let period = c.w.period;
+    let muted = c.p.muted;
+    let y = MOOD_ZERO + MOOD_SWING + 84.0;
+    let days = period.start.days_until(period.end) as usize + 1;
+    let mut day = 0;
+    while day < days {
+        let date = period.start.add_days(day as i64);
+        let point = day / mood.bucket_days as usize;
+        if point < mood.arc.len() {
+            let text = match period.span {
+                Span::Year => short_month_name(usize::from(date.month - 1))[..1].to_string(),
+                Span::Quarter => short_month_name(usize::from(date.month - 1)).to_string(),
+                Span::Month => date.day.to_string(),
+            };
+            c.svg.text(x_of(point), y, c.t.mono, 22.0, muted, Anchor::Middle, &text);
+        }
+        // The first of each month, or every week inside a month.
+        day = match period.span {
+            Span::Month => day + 7,
+            _ => (day + 1..days).find(|&d| period.start.add_days(d as i64).day == 1).unwrap_or(days),
+        };
+    }
+}
+
+/// `Best week · Aug 20 – Aug 26` above the commit that sounds most like it.
+fn mood_row(c: &mut Ctx, y: f32, label: &str, point: &MoodPoint) {
+    let lc = c.label_color();
+    let header = match date_range(point.start, point.end) {
+        Some(range) => format!("{label}  ·  {range}"),
+        None => label.to_string(),
+    };
+    c.svg.text(MARGIN, y, c.t.label, 24.0, lc, Anchor::Start, &header);
+    if let Some(m) = &point.commit {
+        let mono = c.mono();
+        let quote =
+            if c.t.style == Style::Terminal { format!("\"{}\"", m.subject) } else { format!("“{}”", m.subject) };
+        let quote = mono.truncate(&quote, 32.0, CONTENT_W);
+        let fg = c.p.fg;
+        c.svg.text(MARGIN, y + 52.0, mono, 32.0, fg, Anchor::Start, &quote);
+    }
+}
 
 // ── Eras ───────────────────────────────────────────────────────────────────
 

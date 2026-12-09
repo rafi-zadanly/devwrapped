@@ -113,6 +113,8 @@ pub struct Wrapped {
     pub fun: FunFacts,
     /// The year in two to four eras. `None` for a month or quarter, or a year without clear phases.
     pub eras: Option<Eras>,
+    /// The mood of the commit messages over time. `None` when too few messages say anything.
+    pub mood: Option<Mood>,
     /// The same numbers for the period before, when there were commits.
     pub previous: Option<LastYear>,
     pub archetype: Archetype,
@@ -418,6 +420,63 @@ impl EraVibe {
             EraVibe::AfterDark => "after dark",
             EraVibe::Cleanup => "the cleanup",
             EraVibe::Peak => "your busiest stretch",
+        }
+    }
+}
+
+/// How the commit messages felt, week by week (day by day for a month).
+#[derive(Debug, Clone, Serialize)]
+pub struct Mood {
+    /// Days per point: 7 for a year or quarter, 1 for a month.
+    pub bucket_days: u32,
+    /// Rolling mood per point, from −2 (struggle) to 2 (win). `None` without commits.
+    pub arc: Vec<Option<f64>>,
+    /// Commits whose message sounds like a win.
+    pub wins: u32,
+    /// Commits whose message sounds like a struggle.
+    pub struggles: u32,
+    pub forecast: Forecast,
+    /// The lowest point, when the arc ever dips below zero.
+    pub low: Option<MoodPoint>,
+    /// The highest point, when the arc ever rises above zero.
+    pub high: Option<MoodPoint>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MoodPoint {
+    /// Index into [`Mood::arc`].
+    pub bucket: usize,
+    pub value: f64,
+    /// First and last day of the point. `None` once redacted.
+    pub start: Option<Date>,
+    pub end: Option<Date>,
+    /// The commit that sounds most like the point. `None` once messages are hidden.
+    pub commit: Option<CommitMoment>,
+}
+
+/// The overall mood, as a weather report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Forecast {
+    Sunny,
+    Stormy,
+    Mixed,
+}
+
+impl Forecast {
+    pub fn name(self) -> &'static str {
+        match self {
+            Forecast::Sunny => "Mostly sunny",
+            Forecast::Stormy => "Stormy",
+            Forecast::Mixed => "Sun and storms",
+        }
+    }
+
+    pub fn tagline(self) -> &'static str {
+        match self {
+            Forecast::Sunny => "More wins than bug fights.",
+            Forecast::Stormy => "More bug fights than wins.",
+            Forecast::Mixed => "Wins and bug fights, taking turns.",
         }
     }
 }

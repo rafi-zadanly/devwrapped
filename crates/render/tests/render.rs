@@ -37,6 +37,16 @@ fn renders_demo_and_redacted() {
 }
 
 #[test]
+fn renders_a_demo_month_and_quarter() {
+    for period in [gitreel_core::Period::month(2026, 3), gitreel_core::Period::quarter(2026, 3)] {
+        let scan = ScanResult { period, ..demo::sample_scan(2026) };
+        let w = metrics::compute(&scan, period.end);
+        assert!(w.mood.is_some(), "{} has a mood", period.label());
+        render_all(&w);
+    }
+}
+
+#[test]
 fn renders_edge_cases() {
     // Ten commits to the same deeply nested file, so the hot-file panel shows a long path.
     let record = |i: i64| {

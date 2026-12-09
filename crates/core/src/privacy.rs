@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
-use crate::model::{CommitMoment, EraKind, Eras, Wrapped};
+use crate::model::{CommitMoment, EraKind, Eras, Mood, MoodPoint, Wrapped};
 
 const MASK: char = '•';
 
@@ -131,7 +131,16 @@ fn repo_eras(eras: &mut Option<Eras>) -> impl Iterator<Item = &mut crate::model:
 /// Every single commit a card can quote.
 fn commit_moments(w: &mut Wrapped) -> impl Iterator<Item = &mut CommitMoment> {
     let single = [&mut w.words.desperate, &mut w.habits.latest_night, &mut w.first_commit, &mut w.last_commit];
-    single.into_iter().flatten().chain(w.words.desperate_candidates.iter_mut())
+    single
+        .into_iter()
+        .chain(mood_points(&mut w.mood).map(|p| &mut p.commit))
+        .flatten()
+        .chain(w.words.desperate_candidates.iter_mut())
+}
+
+/// The mood's low and high points.
+fn mood_points(mood: &mut Option<Mood>) -> impl Iterator<Item = &mut MoodPoint> {
+    mood.iter_mut().flat_map(|m| m.low.iter_mut().chain(m.high.iter_mut()))
 }
 
 // Hidden details are removed, not replaced with placeholders: a card that says
@@ -145,6 +154,9 @@ pub fn hide_messages(w: &mut Wrapped) {
     w.habits.latest_night = None;
     w.first_commit = None;
     w.last_commit = None;
+    for point in mood_points(&mut w.mood) {
+        point.commit = None;
+    }
     for big in w.moments.big_bang.iter_mut().chain(w.moments.purge.iter_mut()) {
         big.subject = None;
     }
@@ -200,6 +212,10 @@ pub fn hide_dates(w: &mut Wrapped) {
     }
     if let Some(r) = &mut w.fun.rapid_fire {
         r.date = None;
+    }
+    for point in mood_points(&mut w.mood) {
+        point.start = None;
+        point.end = None;
     }
 }
 
@@ -309,6 +325,9 @@ mod tests {
         assert!(w.words.desperate.is_none() && w.habits.latest_night.is_none());
         assert!(w.calendar.longest_streak.as_ref().is_some_and(|s| s.start.is_none()));
         assert!(after.contains(&SlideKind::Moments), "big moments keep their line counts");
+        let low = w.mood.as_ref().and_then(|m| m.low.as_ref()).expect("the demo has a low point");
+        assert!(low.commit.is_none() && low.start.is_none(), "no quote or week once redacted");
+        assert!(after.contains(&SlideKind::Mood), "the mood arc survives redaction");
         let json = serde_json::to_string(&w).unwrap();
         let secrets = [
             "checkout-api",

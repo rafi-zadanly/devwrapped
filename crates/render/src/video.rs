@@ -1,11 +1,12 @@
 //! The story as an MP4: each slide holds, then crossfades into the next.
 //!
-//! Encoded in-process with a pure-Rust H.264 encoder, so no ffmpeg is needed.
+//! Encoded in-process with pure-Rust H.264 and AAC encoders, so no ffmpeg is needed.
 
 use rusty_h264_common::YuvFrame;
 use rusty_h264_encoder::{Encoder, EncoderConfig, Preset};
 
-use crate::{RenderError, SLIDE_SIZE, mp4, rasterize};
+use crate::music::{SAMPLE_RATE, Soundtrack};
+use crate::{RenderError, SLIDE_SIZE, aac, mp4, rasterize};
 
 pub(crate) const TIMESCALE: u32 = 30;
 /// A held slide is repeated every half second instead of every tick, which
@@ -38,7 +39,24 @@ pub(crate) fn plan(slides: usize) -> Vec<Step> {
     steps
 }
 
-pub fn story_mp4(slides: &[String]) -> Result<Vec<u8>, RenderError> {
+/// The story as an MP4, with `music` as its sound track when given.
+pub fn story_mp4(slides: &[String], music: Option<&Soundtrack>) -> Result<Vec<u8>, RenderError> {
+    let steps = plan(slides.len());
+    let seconds = steps.iter().map(|s| s.ticks).sum::<u32>() as f32 / TIMESCALE as f32;
+    // The audio encodes on its own thread while the video encodes here.
+    let (video, audio) = std::thread::scope(|scope| {
+        let audio = music.map(|song| scope.spawn(move || aac::encode(&song.render(seconds), SAMPLE_RATE)));
+        let video = encode_video(slides, &steps);
+        // A panic on the audio thread carries on here, as if it happened on this one.
+        (video, audio.map(|handle| handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))))
+    });
+    let (stream, durations) = video?;
+    let audio = audio.transpose()?;
+    mp4::mux(SLIDE_SIZE.0 as u16, SLIDE_SIZE.1 as u16, TIMESCALE, &stream, &durations, audio.as_ref())
+}
+
+/// The H.264 stream and each frame's duration in ticks.
+fn encode_video(slides: &[String], steps: &[Step]) -> Result<(Vec<u8>, Vec<u32>), RenderError> {
     let (width, height) = (SLIDE_SIZE.0 as usize, SLIDE_SIZE.1 as usize);
     let frames: Vec<YuvFrame> = slides
         .iter()
@@ -54,7 +72,7 @@ pub fn story_mp4(slides: &[String]) -> Result<Vec<u8>, RenderError> {
 
     let mut stream = Vec::new();
     let mut durations = Vec::new();
-    for step in plan(frames.len()) {
+    for step in steps {
         let frame = match step.blend {
             0 => &frames[step.slide],
             t => &blend(&frames[step.slide], &frames[step.slide + 1], t),
@@ -63,7 +81,7 @@ pub fn story_mp4(slides: &[String]) -> Result<Vec<u8>, RenderError> {
         durations.push(step.ticks);
     }
     stream.extend(encoder.flush());
-    mp4::mux(width as u16, height as u16, TIMESCALE, &stream, &durations)
+    Ok((stream, durations))
 }
 
 /// RGBA (opaque, so premultiplied equals straight) to BT.709 limited-range I420.

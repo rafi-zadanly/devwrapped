@@ -131,13 +131,23 @@ fn story_mp4_is_playable_from_the_start() {
         .enumerate()
         .map(|(i, k)| gitreel_render::slide_svg(&w, *k, i, 2, RenderOptions::new(theme)))
         .collect();
-    let mp4 = gitreel_render::story_mp4(&svgs).unwrap();
-    assert_eq!(&mp4[4..8], b"ftyp");
-    let at = |kind: &[u8]| mp4.windows(4).position(|b| b == kind).unwrap();
+    let has = |mp4: &[u8], kind: &[u8; 4]| mp4.windows(4).any(|b| b == kind);
+
+    let silent = gitreel_render::story_mp4(&svgs, None).unwrap();
+    assert_eq!(&silent[4..8], b"ftyp");
+    let at = |kind: &[u8]| silent.windows(4).position(|b| b == kind).unwrap();
     assert!(at(b"moov") < at(b"mdat"), "index before data");
     for kind in [b"avcC", b"colr", b"stss"] {
-        assert!(mp4.windows(4).any(|b| b == kind), "{}", String::from_utf8_lossy(kind));
+        assert!(has(&silent, kind), "{}", String::from_utf8_lossy(kind));
     }
+    assert!(!has(&silent, b"soun"), "no sound track without music");
+
+    let song = gitreel_render::Soundtrack::compose(&w);
+    let with_music = gitreel_render::story_mp4(&svgs, Some(&song)).unwrap();
+    for kind in [b"soun", b"mp4a", b"esds", b"smhd"] {
+        assert!(has(&with_music, kind), "{}", String::from_utf8_lossy(kind));
+    }
+    assert_eq!(with_music.windows(4).filter(|b| b == b"trak").count(), 2);
 }
 
 #[test]

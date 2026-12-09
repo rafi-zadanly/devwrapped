@@ -7,9 +7,11 @@
 // structs would only rename the arguments.
 #![allow(clippy::too_many_arguments)]
 
+mod aac;
 mod fonts;
 mod icons;
 mod mp4;
+mod music;
 mod slides;
 mod summary;
 mod svg;
@@ -22,6 +24,7 @@ use gitreel_core::team::TeamYear;
 use gitreel_core::versus::Stats;
 use resvg::{tiny_skia, usvg};
 
+pub use music::{Mode, Soundtrack};
 pub use theme::Theme;
 pub use video::story_mp4;
 
@@ -53,6 +56,8 @@ pub enum RenderError {
     Gif(#[from] gif::EncodingError),
     #[error("could not encode video: {0}")]
     Video(String),
+    #[error("could not encode the soundtrack: {0}")]
+    Audio(String),
 }
 
 #[derive(Clone, Copy)]

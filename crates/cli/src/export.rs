@@ -111,14 +111,24 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         .into_iter()
         .flatten()
         .collect();
+    // The song uses counts only (commits per week, peak hour, mood), never names or messages.
+    let music = (!args.no_music).then(|| gitreel_render::Soundtrack::compose(&base));
     if !videos.is_empty() {
-        crate::preview::status("Encoding story.mp4…");
+        crate::preview::status(if music.is_some() {
+            "Encoding story.mp4 with its soundtrack…"
+        } else {
+            "Encoding story.mp4…"
+        });
     }
     let stories = gifs.iter().map(|g| (g, false)).chain(videos.iter().map(|v| (v, true))).collect::<Vec<_>>();
     let story_paths = stories
         .par_iter()
         .map(|((path, story), video)| {
-            let bytes = if *video { gitreel_render::story_mp4(story)? } else { gitreel_render::story_gif(story)? };
+            let bytes = if *video {
+                gitreel_render::story_mp4(story, music.as_ref())?
+            } else {
+                gitreel_render::story_gif(story)?
+            };
             std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))?;
             Ok(path.clone())
         })

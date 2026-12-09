@@ -42,6 +42,8 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 | `crates/render/src/slides/highlights.rs` | Layouts for the highlight slides |
 | `crates/render/src/slides/arcs.rs` | Layouts for the slides that follow the whole period (mood, eras) |
 | `crates/render/src/summary.rs` | The portrait and wide summary images |
+| `crates/render/src/video.rs`, `mp4.rs` | The story video and the MP4 file around it |
+| `crates/render/src/music.rs`, `aac.rs` | The soundtrack: writing the song from the numbers, and encoding it |
 | `crates/cli/src/` | Arguments, the guided interview, terminal preview, export |
 
 ## Rules of thumb

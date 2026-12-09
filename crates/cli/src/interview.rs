@@ -300,7 +300,7 @@ fn ask_plan(ui: &ColorfulTheme, scan: ScanArgs, w: &Wrapped, saved: &Answers, ne
             .default(saved.gif.unwrap_or(true))
             .interact()?;
         video = Confirm::with_theme(ui)
-            .with_prompt("Also make story.mp4, a video for Reels, Stories or TikTok?")
+            .with_prompt("Also make story.mp4, a video with music from your year, for Reels, Stories or TikTok?")
             .default(saved.video.unwrap_or(true))
             .interact()?;
         save_json = Confirm::with_theme(ui)
@@ -326,6 +326,7 @@ fn ask_plan(ui: &ColorfulTheme, scan: ScanArgs, w: &Wrapped, saved: &Answers, ne
         no_summary: false,
         gif,
         video,
+        no_music: false,
         save_json,
         handle,
         redact: privacy == Privacy::Redact,

@@ -182,9 +182,13 @@ pub struct ExportArgs {
     /// Also write story.gif, an animated story of the chosen slides.
     #[arg(long)]
     gif: bool,
-    /// Also write story.mp4, the slides as a video for Reels, Stories and TikTok.
+    /// Also write story.mp4, the slides as a video for Reels, Stories and TikTok,
+    /// with a soundtrack written from your year.
     #[arg(long)]
     video: bool,
+    /// Make story.mp4 without the soundtrack.
+    #[arg(long, requires = "video")]
+    no_music: bool,
     /// Also write gitreel.json with every number, with private details hidden like on the cards.
     #[arg(long)]
     save_json: bool,

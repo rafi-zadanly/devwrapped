@@ -118,8 +118,12 @@ Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link
 previews. Add `--gif` for an animated story you can drop in a chat, and
 `--video` for `story.mp4`: 1080×1920 H.264, each slide for 2.5 seconds with a
-crossfade, ready for Reels, Stories and TikTok. The video is encoded by
-gitreel itself, so you need no ffmpeg.
+crossfade, ready for Reels, Stories and TikTok. It plays a short chiptune
+written from your year: your commits per week are the melody, your peak hour
+picks the key, and late nights or a stormy mood turn it minor
+([the rules](docs/METRICS.md#soundtrack)). Add `--no-music` for a silent
+video. The video and its music are encoded by gitreel itself, so you need no
+ffmpeg.
 
 <img src="docs/assets/summary.jpg" width="320" alt="Portrait summary card"> <img src="docs/assets/summary-wide.jpg" width="480" alt="Wide summary card">
 
@@ -186,7 +190,7 @@ gitreel export --out ~/Desktop/cards --theme poster
 gitreel export --format svg          # vector files with text as outlines
 gitreel export --slides commits,heatmap,archetype
 gitreel export --handle @you --gif   # your handle on every card, plus story.gif
-gitreel export --video               # plus story.mp4, no ffmpeg needed
+gitreel export --video               # plus story.mp4 with music from your year, no ffmpeg needed
 gitreel export --save-json           # plus gitreel.json, every number behind the cards
 gitreel export --mask-names          # repos as z•••o, people as initials
 gitreel export --redact              # safe for work repos
@@ -362,7 +366,7 @@ A Cargo workspace with three crates:
 | Crate | Job |
 | --- | --- |
 | `gitreel-core` | Finds repos, reads git with [`gix`](https://github.com/GitoxideLabs/gitoxide) (no `git` binary), computes metrics, privacy. No visual I/O. |
-| `gitreel-render` | Builds each card as SVG and rasterizes it with [`resvg`](https://github.com/linebender/resvg). Fonts are embedded, so output is identical on every machine. |
+| `gitreel-render` | Builds each card as SVG and rasterizes it with [`resvg`](https://github.com/linebender/resvg). Fonts are embedded, so output is identical on every machine. Writes the GIF, and the MP4 with its soundtrack (H.264 and AAC, both encoded in Rust). |
 | `gitreel` | The CLI: preview, prompts and export. |
 
 Repos are scanned in parallel with `rayon`. On a laptop, 40+ repos with full

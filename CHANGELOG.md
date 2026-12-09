@@ -18,6 +18,11 @@ Notable changes to gitreel. The format follows
   a month) as a line: wins above, struggles below. It names your best week
   and your rock bottom, with the commit that sounds most like each. The
   quotes are commit messages, so `export` asks before showing them.
+- `story.mp4` has a soundtrack: a short chiptune written from your year. The
+  commits per week are the melody, the peak hour sets the key, late nights or
+  a stormy mood make it minor, and busy days make it faster. It is encoded in
+  gitreel like the video, so there is still no ffmpeg to install. Add
+  `--no-music` for a silent video.
 
 ## [0.5.11] - 2026-12-09
 

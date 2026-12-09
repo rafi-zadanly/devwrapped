@@ -320,6 +320,22 @@ and archetype.
 
 Ties go to the person with more commits. The card needs at least two people.
 
+## Soundtrack
+
+`story.mp4` plays a song written from the numbers; the same year always
+plays the same song. It uses counts only, never names or messages.
+
+| Part | Rule |
+| --- | --- |
+| Melody | one beat per week of the period (per day for a month); each beat plays a note of a two-octave pentatonic scale by rank, so the busiest weeks play the highest notes; a week without commits is a rest. When the video is longer than the period, the melody starts over |
+| Key | your peak hour: 00:00 and 12:00 are C, 01:00 and 13:00 are C♯, and so on |
+| Major or minor | minor when the commit mood is stormy or at least 35% of your commits came after 10 p.m.; major otherwise |
+| Tempo | 84 BPM plus 4 per commit on an average active day, up to 124 BPM |
+| Bass | the chords I–V–vi–IV (minor: i–VI–III–VII), one per bar of four beats |
+| Drums | from the second bar: a kick on every other beat and a hi-hat between beats |
+
+The song fades in and out with the video. It is mono AAC-LC at 32 kHz.
+
 ## Known limits
 
 - **Squashed commits** count as one commit at the squash time. Rebased and

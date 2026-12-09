@@ -156,7 +156,8 @@ gitreel export --theme all
 In a terminal, plain `gitreel` is a short interview: which folder, which
 year (and whether the whole year, a quarter or a month), other emails you
 commit with. It shows the preview, then asks for themes, how to handle
-private details, your handle, a GIF, a video and where to save, and finishes
+private details, your handle, a GIF, a video, a JSON file and where to save,
+and finishes
 with the slide picker. Any flag you pass (`--root`, `--year`, `--month`,
 `--quarter`, `--email`) skips its question. Piped or with `--json`, it only prints.
 
@@ -177,6 +178,7 @@ gitreel export --format svg          # vector files with text as outlines
 gitreel export --slides commits,heatmap,archetype
 gitreel export --handle @you --gif   # your handle on every card, plus story.gif
 gitreel export --video               # plus story.mp4, no ffmpeg needed
+gitreel export --save-json           # plus gitreel.json, every number behind the cards
 gitreel export --mask-names          # repos as z•••o, people as initials
 gitreel export --redact              # safe for work repos
 
@@ -294,7 +296,9 @@ so. The only network access is `--github` and `--gitlab`, which download your
 own repos from GitHub or GitLab, and `gitreel update`, which downloads the
 latest release. Neither
 uploads anything. The file `gitreel share` writes holds your name and yearly
-counts only, and goes nowhere unless you send it.
+counts only, and goes nowhere unless you send it. `export --save-json` writes
+every number to `gitreel.json` next to the cards, with private details hidden
+the same way as on the cards.
 
 1. **Preview first.** The terminal preview shows everything. Images come later.
 2. **Slide-by-slide consent.** When a slide would show a repo name, a file

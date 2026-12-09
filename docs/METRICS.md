@@ -22,7 +22,8 @@ A commit counts when **all** of these are true:
    Everything below says "year"; with a month or quarter, read that instead.
 
 Each commit id counts once, even when the same commit sits in several clones or
-forks.
+forks. A rebased or cherry-picked copy gets a new id but keeps its author, author
+time and subject; such copies count once too.
 
 Commits under your `user.name` with an email that is not yours are **not**
 counted. gitreel tells you about them and prints the `--email` flags to add.
@@ -85,17 +86,26 @@ wins. During `export` you can pick any of the top five instead.
 ## Lines added and deleted
 
 Each counted commit is diffed against its **first parent** (or the empty tree
-for a root commit), without rename detection. A file is skipped when:
+for a root commit), with rename detection (50% similarity, like `git diff -M`),
+so a moved file counts only the lines that changed. A file is skipped when:
 
 - it is binary,
 - it is a lockfile (`Cargo.lock`, `package-lock.json`, `yarn.lock`,
   `pnpm-lock.yaml`, `go.sum`, `poetry.lock`, … and any `*.lock`),
-- it is minified or generated output (`*.min.js`, `*.min.css`, `*.map`, `*.snap`, `*.svg`),
+- it is minified or generated output (`*.min.js`, `*.min.css`, `*.map`, `*.snap`, `*.svg`,
+  protobuf and Dart codegen, `*.designer.cs`, `*.pbxproj`),
+- it is data or translations (`*.csv`, `*.tsv`, `*.po`, `*.pot`, `*.ipynb`),
 - it lives in a build or vendor folder (`node_modules`, `vendor`, `dist`,
   `build`, `out`, `.next`, `.nuxt`, `coverage`, `target`, `generated`,
-  `__generated__`, `third_party`, `bower_components`, `.yarn`),
+  `__generated__`, `third_party`, `bower_components`, `venv`, `site-packages`,
+  `Pods`), or in a hidden folder such as `.yarn`, `.next` or `.agents` (except
+  `.github`, `.gitlab` and `.circleci`),
 - it changed by more than **5,000 lines** in a single commit (almost always
   generated code, vendored code or a data dump).
+
+A commit that changes more than **10,000 lines** in total counts as a commit,
+but its lines are left out: that is an import, a scaffold or a mass move, not
+something typed.
 
 The **delete ratio** is deleted ÷ added. The **cleanup quarter** is the quarter
 with the highest ratio.
@@ -177,9 +187,9 @@ The slide appears when at least **two** of these facts have data.
 | Fact | Rule |
 | --- | --- |
 | Rapid fire | most of your commits inside any 60-minute window, at least 5 |
-| Time zones | distinct UTC offsets recorded in your commits, shown at 2 or more |
+| Time zones | distinct UTC offsets recorded in your commits, shown at 2 or more; offsets an hour apart count as one, since daylight saving moves a place by an hour |
 | Holidays | New Year's Day, Valentine's Day, April Fools' Day, Halloween, Christmas Day or New Year's Eve with a commit |
-| Reverts | subjects starting with `Revert` or `revert:` |
+| Reverts | subjects starting with the word `Revert` (`Revert "…"`, `revert:`, `revert(scope):`) |
 | WIP | subjects containing the word `wip` |
 
 ## Archetypes

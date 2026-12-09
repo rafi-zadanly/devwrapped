@@ -6,6 +6,20 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-09
+
+### Fixed
+
+- Lines written were far too high. Moved files now count only what changed
+  (rename detection), a commit changing more than 10,000 lines (an import, a
+  scaffold or a mass move) keeps its commit but not its lines, and hidden
+  folders such as `.agents` or `.next`, translations (`.po`), data files
+  (`.csv`) and code generators' output no longer count. On one real year this
+  took 1.43 million added lines down to 0.76 million.
+- A rebased or cherry-picked copy of a commit counted twice; it now counts once.
+- Daylight saving no longer makes one place look like two time zones.
+- "reverted …" or "revertible …" in a subject no longer counts as a revert.
+
 ## [0.5.7] - 2026-12-09
 
 ### Added
@@ -205,7 +219,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...HEAD
+[0.5.8]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.4...v0.5.5

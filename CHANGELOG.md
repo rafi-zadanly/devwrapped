@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An eras slide: your year in two to four eras, each named after the language
+  that led it ("The Rust era"), or after the repo when you wrote one language
+  all year. Bars show the commits per month in each era's color, and each era
+  can carry one vibe: your busiest stretch, after dark or the cleanup. The
+  rules are in `docs/METRICS.md`.
+
 ## [0.5.11] - 2026-12-09
 
 ### Fixed

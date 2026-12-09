@@ -110,7 +110,8 @@ that story, one moment per slide.
 | 8 | Language journey | The language you started the year in and the one you ended in |
 | 9 | Collaborators | Co-authors and the people committing next to you |
 | 10 | Fun facts | Rapid-fire hours, time zones, holiday commits, reverts, WIPs |
-| 11 | Archetype | One nickname, earned by an explainable rule, and how you compare with last year |
+| 11 | Eras | Your year in two to four eras, each named after the language (or repo) that led it |
+| 12 | Archetype | One nickname, earned by an explainable rule, and how you compare with last year |
 
 Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link
@@ -324,7 +325,8 @@ the same way as on the cards.
    `#42`, IP addresses and your own blocklist. Matches are masked as `•••`.
 4. **Redaction mode.** `--redact` leaves out every repo name, file path,
    commit message, person and calendar date. Nothing is replaced with placeholders like
-   "repo A": slides whose story is a name (repos, collaborators) are skipped,
+   "repo A": slides whose story is a name (repos, collaborators, eras named
+   after repos) are skipped,
    and the rest show only counts, shares and times.
 5. **Name masking.** `--mask-names` is the middle ground: repo and file names
    keep their first and last letter (`zaldo` → `z•••o`, always three dots, so

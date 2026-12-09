@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::model::Wrapped;
+use crate::model::{EraKind, Wrapped};
 use crate::period::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -18,12 +18,13 @@ pub enum SlideKind {
     Languages,
     Collaborators,
     FunFacts,
+    Eras,
     Archetype,
 }
 
 impl SlideKind {
-    /// Story order. The archetype is the finale.
-    pub const ALL: [SlideKind; 11] = [
+    /// Story order. The eras look back on the whole year; the archetype is the finale.
+    pub const ALL: [SlideKind; 12] = [
         SlideKind::Commits,
         SlideKind::Words,
         SlideKind::Heatmap,
@@ -34,6 +35,7 @@ impl SlideKind {
         SlideKind::Languages,
         SlideKind::Collaborators,
         SlideKind::FunFacts,
+        SlideKind::Eras,
         SlideKind::Archetype,
     ];
 
@@ -49,6 +51,7 @@ impl SlideKind {
             SlideKind::Repos => "repos",
             SlideKind::Languages => "languages",
             SlideKind::Collaborators => "collaborators",
+            SlideKind::Eras => "eras",
             SlideKind::Archetype => "archetype",
         }
     }
@@ -70,6 +73,7 @@ impl SlideKind {
             SlideKind::Repos => "Favorite & abandoned repos",
             SlideKind::Languages => "Language journey",
             SlideKind::Collaborators => "Collaborators",
+            SlideKind::Eras => "Your eras",
             SlideKind::Archetype => "Archetype",
         }
     }
@@ -88,6 +92,7 @@ impl SlideKind {
             SlideKind::Words => w.words.favorite.is_some() || w.words.fix_commits > 0,
             SlideKind::Repos => w.repos.favorite.is_some(),
             SlideKind::Languages => !w.languages.top.is_empty(),
+            SlideKind::Eras => w.eras.is_some(),
             SlideKind::Collaborators => !w.collaborators.co_authors.is_empty() || !w.collaborators.teammates.is_empty(),
             // Totals need line counts; the hot file needs only file paths.
             SlideKind::Moments => w.churn.total.added + w.churn.total.deleted > 0 || w.moments.hot_file.is_some(),
@@ -139,6 +144,11 @@ impl SlideKind {
             }
             SlideKind::Shipping => {
                 out.extend(w.shipping.new_project_names.iter().take(3).cloned().map(Sensitive::RepoName));
+            }
+            SlideKind::Eras => {
+                if let Some(eras) = w.eras.as_ref().filter(|e| e.kind == EraKind::Repo) {
+                    out.extend(eras.list.iter().map(|e| Sensitive::RepoName(e.name.clone())));
+                }
             }
             SlideKind::Heatmap | SlideKind::Languages | SlideKind::FunFacts | SlideKind::Archetype => {}
         }

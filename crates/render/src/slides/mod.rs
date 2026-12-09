@@ -1,8 +1,10 @@
 //! Slide layouts. One moment per slide: a label, a hero, and one visual.
 //!
 //! This file holds the shared drawing context and the core slides. The
-//! highlight slides (moments, shipping, fun facts) are in [`highlights`].
+//! highlight slides (moments, shipping, fun facts) are in [`highlights`], the
+//! slides that follow the whole period (eras) in [`arcs`].
 
+mod arcs;
 mod highlights;
 mod social;
 
@@ -204,6 +206,7 @@ pub(crate) fn render(ctx: &mut Ctx, kind: SlideKind) {
         SlideKind::Repos => repos(ctx),
         SlideKind::Languages => languages(ctx),
         SlideKind::Collaborators => collaborators(ctx),
+        SlideKind::Eras => arcs::eras(ctx),
         SlideKind::Archetype => archetype(ctx),
     }
 }

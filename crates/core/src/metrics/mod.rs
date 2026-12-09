@@ -4,8 +4,10 @@
 //! documented in `docs/METRICS.md`; keep both in sync.
 //!
 //! This file holds the core numbers (totals, words, calendar, habits, churn,
-//! repos, languages, people). The story extras live in [`highlights`].
+//! repos, languages, people). The story extras live in [`highlights`] and
+//! [`eras`].
 
+mod eras;
 mod highlights;
 
 use std::collections::{HashMap, HashSet};
@@ -70,6 +72,7 @@ pub fn compute(scan: &ScanResult, today: Date) -> Wrapped {
         last_commit: commits.last().filter(|_| commits.len() > 1).map(|c| moment(c, scan)),
         shipping: highlights::shipping(&commits, scan),
         fun: highlights::fun_facts(&commits),
+        eras: eras::eras(&commits, scan, period, as_of),
         previous: last_year(scan),
         archetype: archetype::fallback(),
         warnings: scan.warnings.clone(),

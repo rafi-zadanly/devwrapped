@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
-use crate::model::{CommitMoment, Wrapped};
+use crate::model::{CommitMoment, EraKind, Eras, Wrapped};
 
 const MASK: char = '•';
 
@@ -110,6 +110,9 @@ impl Scanner {
         for name in &mut w.shipping.new_project_names {
             changed += usize::from(self.mask_in_place(name));
         }
+        for era in repo_eras(&mut w.eras) {
+            changed += usize::from(self.mask_in_place(&mut era.name));
+        }
         changed
     }
 }
@@ -118,6 +121,11 @@ impl Scanner {
 /// so the shape of the message survives: `fix fix fix!!` becomes `••• ••• •••!!`.
 pub fn mask_word(text: &str) -> String {
     text.chars().map(|c| if c.is_alphanumeric() { MASK } else { c }).collect()
+}
+
+/// Eras named after repos; eras named after languages hold no names.
+fn repo_eras(eras: &mut Option<Eras>) -> impl Iterator<Item = &mut crate::model::Era> {
+    eras.iter_mut().filter(|e| e.kind == EraKind::Repo).flat_map(|e| e.list.iter_mut())
 }
 
 /// Every single commit a card can quote.
@@ -156,6 +164,9 @@ pub fn hide_repo_names(w: &mut Wrapped) {
     }
     w.moments.hot_file = None;
     w.shipping.new_project_names.clear();
+    if w.eras.as_ref().is_some_and(|e| e.kind == EraKind::Repo) {
+        w.eras = None;
+    }
 }
 
 /// Remove people's names. The collaborators slide has no data afterwards.
@@ -233,6 +244,9 @@ pub fn mask_names(w: &mut Wrapped) {
         repos.map(|r| &mut r.name).chain(big_repos).chain(hot_repo).chain(w.shipping.new_project_names.iter_mut());
     for name in names {
         *name = mask_name(name);
+    }
+    for era in repo_eras(&mut w.eras) {
+        era.name = mask_name(&era.name);
     }
     if let Some(hot) = &mut w.moments.hot_file {
         hot.path = mask_path(&hot.path);
@@ -336,6 +350,32 @@ mod tests {
         for secret in ["checkout-api", "ml-playground", "Ayu Lestari", "cart.service"] {
             assert!(!json.contains(secret), "{secret} leaked");
         }
+    }
+
+    #[test]
+    fn repo_eras_are_masked_or_hidden() {
+        use crate::model::EraKind;
+        use crate::testing::{commit, scan};
+        // All Rust, so the eras are named after the repos: api, then web.
+        let commits = (1..=12u8)
+            .flat_map(|m| (1..=10u8).map(move |d| commit(usize::from(m > 6), crate::Date::new(2026, m, d), 14, "work")))
+            .collect();
+        let w = crate::metrics::compute(&scan(commits), crate::Date::new(2026, 12, 31));
+        assert_eq!(w.eras.as_ref().map(|e| e.kind), Some(EraKind::Repo));
+
+        let mut masked = w.clone();
+        mask_names(&mut masked);
+        let names: Vec<String> = masked.eras.iter().flat_map(|e| &e.list).map(|e| e.name.clone()).collect();
+        assert_eq!(names, ["a•••", "w•••"]);
+
+        let mut hidden = w.clone();
+        hide_repo_names(&mut hidden);
+        assert!(hidden.eras.is_none(), "eras named after repos have nothing left to show");
+
+        let mut scrubbed = w;
+        Scanner::new(&["web"]).scrub(&mut scrubbed);
+        let names: Vec<String> = scrubbed.eras.iter().flat_map(|e| &e.list).map(|e| e.name.clone()).collect();
+        assert_eq!(names, ["api", "•••"], "blocked words leave the era names too");
     }
 
     #[test]

@@ -192,6 +192,35 @@ The slide appears when at least **two** of these facts have data.
 | Reverts | subjects starting with the word `Revert` (`Revert "…"`, `revert:`, `revert(scope):`) |
 | WIP | subjects containing the word `wip` |
 
+## Eras
+
+Only for a whole year, and only for the months up to today. Each commit
+belongs to the programming language with the most lines in it (the same
+languages as the language journey); commits without one are left out.
+
+gitreel tries every way to cut the months into one to four eras. An era's
+*off-key* commits are the ones not in its leading language. The cut with the
+fewest off-key commits wins, but every extra era costs 5% of all counted
+commits, so a new era must win back more than that. Each era must last at
+least **2 months**, hold at least **10** counted commits, and lead with
+another language than the era before it. On equal scores the cut with fewer
+eras wins.
+
+When this finds one era (you wrote one language all year), the same rule runs
+on repos instead. With one era again, the slide is skipped. Eras named after
+repos are hidden like any repo name: masked with `--mask-names`, left out with
+`--redact`.
+
+The card shows each era's months, all its commits, and the leading share. An
+era can get one vibe; each vibe goes to the one era that shows it most, in
+this order:
+
+| Vibe | Rule |
+| --- | --- |
+| your busiest stretch | the most commits per month |
+| after dark | the highest share of commits 22:00–04:59, at least 40% |
+| the cleanup | the highest deleted ÷ added, when more lines were deleted than added |
+
 ## Archetypes
 
 Each rule compares one value to a threshold. Rules that pass get a strength of

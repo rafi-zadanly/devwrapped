@@ -215,6 +215,19 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
                     println!("   {DIM}same repos: {}{DIM:#}", n.join(", "));
                 }
             }
+            SlideKind::Eras => {
+                for era in w.eras.iter().flat_map(|e| &e.list) {
+                    let months = era.months();
+                    let vibe = era.vibe.map(|v| format!(" · {}", v.label())).unwrap_or_default();
+                    println!(
+                        "   {months:<10} {ACCENT}The {} era{ACCENT:#} {DIM}{} commits, {} in {}{vibe}{DIM:#}",
+                        era.name,
+                        int(u64::from(era.commits)),
+                        pct(era.share),
+                        era.name
+                    );
+                }
+            }
             SlideKind::Archetype => {
                 let a = &w.archetype;
                 println!("   {ACCENT}{}{ACCENT:#} — {}", a.name, a.tagline);

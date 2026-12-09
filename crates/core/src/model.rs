@@ -111,6 +111,8 @@ pub struct Wrapped {
     pub last_commit: Option<CommitMoment>,
     pub shipping: Shipping,
     pub fun: FunFacts,
+    /// The year in two to four eras. `None` for a month or quarter, or a year without clear phases.
+    pub eras: Option<Eras>,
     /// The same numbers for the period before, when there were commits.
     pub previous: Option<LastYear>,
     pub archetype: Archetype,
@@ -358,6 +360,66 @@ pub struct FunFacts {
     pub wips: u32,
     /// Named days with a commit, such as New Year's Day.
     pub special_days: Vec<&'static str>,
+}
+
+/// What the eras are named after.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum EraKind {
+    Language,
+    Repo,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Eras {
+    pub kind: EraKind,
+    /// In time order, without gaps.
+    pub list: Vec<Era>,
+}
+
+/// A run of months spent mostly in one language or repo.
+#[derive(Debug, Clone, Serialize)]
+pub struct Era {
+    /// First and last month, 1-based.
+    pub first_month: u8,
+    pub last_month: u8,
+    /// The language or repo the era is named after.
+    pub name: String,
+    /// Share of the era's commits that went to `name`.
+    pub share: f64,
+    /// All commits in the era's months.
+    pub commits: u32,
+    pub vibe: Option<EraVibe>,
+}
+
+impl Era {
+    /// `Jan – Sep`. Eras last at least two months, so this is always a range.
+    pub fn months(&self) -> String {
+        let name = |m: u8| crate::date::short_month_name(usize::from(m - 1));
+        format!("{} – {}", name(self.first_month), name(self.last_month))
+    }
+}
+
+/// The one thing that set an era apart, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum EraVibe {
+    /// Most late-night commits.
+    AfterDark,
+    /// More lines deleted than written.
+    Cleanup,
+    /// The most commits per month.
+    Peak,
+}
+
+impl EraVibe {
+    pub fn label(self) -> &'static str {
+        match self {
+            EraVibe::AfterDark => "after dark",
+            EraVibe::Cleanup => "the cleanup",
+            EraVibe::Peak => "your busiest stretch",
+        }
+    }
 }
 
 /// The period before, for "compared to last year".

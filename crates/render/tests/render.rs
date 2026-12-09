@@ -65,6 +65,38 @@ fn renders_edge_cases() {
 }
 
 #[test]
+fn renders_four_eras_with_long_repo_names() {
+    let names = ["a-repository-name-that-is-far-too-long-for-one-line", "web", "the-second-very-long-name", "x"];
+    let commits = (0..4usize)
+        .flat_map(|repo| {
+            (0..3u8).flat_map(move |m| {
+                (1..=12u8).map(move |day| {
+                    let date = Date::new(2026, repo as u8 * 3 + m + 1, day);
+                    let mut c = CommitRecord::new(
+                        format!("{repo}-{m}-{day}"),
+                        repo,
+                        date.days_since_epoch() * 86_400,
+                        0,
+                        "work",
+                    );
+                    c.languages = vec![("Rust", 10)];
+                    c
+                })
+            })
+        })
+        .collect();
+    let scan = ScanResult {
+        period: gitreel_core::Period::year(2026),
+        repos: names.iter().map(|n| RepoInfo { name: n.to_string(), path: n.into(), shallow: false }).collect(),
+        commits,
+        ..Default::default()
+    };
+    let w = metrics::compute(&scan, Date::new(2026, 12, 31));
+    assert_eq!(w.eras.as_ref().map(|e| e.list.len()), Some(4));
+    render_all(&w);
+}
+
+#[test]
 fn story_gif_loops_through_slides() {
     let w = metrics::compute(&demo::sample_scan(2026), Date::new(2026, 12, 31));
     let theme = Theme::by_id("neon").unwrap();

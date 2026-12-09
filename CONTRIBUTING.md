@@ -31,6 +31,7 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 | `crates/core/src/model.rs` | Every data type: `CommitRecord`, `ScanResult`, `Wrapped` |
 | `crates/core/src/metrics/mod.rs` | Core numbers: totals, words, calendar, habits, churn, repos, languages, people |
 | `crates/core/src/metrics/highlights.rs` | Story extras: biggest month and longest break, big moments, shipping, fun facts |
+| `crates/core/src/metrics/eras.rs` | Splitting the year into eras |
 | `crates/core/src/archetype.rs` | Archetype rules and thresholds |
 | `crates/core/src/privacy.rs` | Secret scanner, `mask_names`, and the `hide_*` / `redact` functions |
 | `crates/core/src/slides.rs` | Which slides exist, when each has data, what each reveals |
@@ -38,6 +39,7 @@ discover::find_repos → scan::scan → metrics::compute → privacy → render 
 | `crates/render/src/theme.rs` | Themes: palettes, fonts, backgrounds, frames |
 | `crates/render/src/slides/mod.rs` | Drawing context (`Ctx`) and the core slide layouts |
 | `crates/render/src/slides/highlights.rs` | Layouts for the highlight slides |
+| `crates/render/src/slides/arcs.rs` | Layouts for the slides that follow the whole period (eras) |
 | `crates/render/src/summary.rs` | The portrait and wide summary images |
 | `crates/cli/src/` | Arguments, the guided interview, terminal preview, export |
 

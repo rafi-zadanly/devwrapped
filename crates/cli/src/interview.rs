@@ -81,10 +81,12 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
     let mut scan = scan.clone();
     let mut period = period;
     if !given.root {
-        let current = if saved.roots.is_empty() {
+        // A remembered folder may be gone; a default that fails the check could not be accepted.
+        let remembered: Vec<&String> = saved.roots.iter().filter(|r| expand_home(r).is_dir()).collect();
+        let current = if remembered.is_empty() {
             scan.root.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ")
         } else {
-            saved.roots.join(", ")
+            remembered.iter().map(|r| r.as_str()).collect::<Vec<_>>().join(", ")
         };
         let roots: String = Input::with_theme(&ui)
             .with_prompt("Folders with your repos (comma separated, Tab completes)")
@@ -155,12 +157,12 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
         if wanted {
             let default = if saved.gitlab.is_empty() { gitlab.host().to_string() } else { saved.gitlab.join(", ") };
             let hosts: String = Input::with_theme(&ui)
-                .with_prompt("GitLab hosts (comma-separated)")
-                .default(default)
+                .with_prompt("GitLab hosts (comma-separated, empty skips GitLab)")
+                .with_initial_text(default)
+                .allow_empty(true)
                 .validate_with(|text: &String| -> Result<(), String> {
-                    let hosts = split_list(text);
-                    if hosts.is_empty() || hosts.iter().any(|h| h.contains(char::is_whitespace)) {
-                        Err("Type hosts such as gitlab.com, gitlab.example.com.".into())
+                    if split_list(text).iter().any(|h| h.contains(char::is_whitespace)) {
+                        Err("Type hosts such as gitlab.com, gitlab.example.com, or leave it empty.".into())
                     } else {
                         Ok(())
                     }
@@ -171,7 +173,7 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
         next.gitlab = scan.gitlab.clone();
     }
 
-    let found = crate::find(&scan, period)?;
+    let found = crate::find(&scan, period, true)?;
     let (w, elapsed) = crate::wrap(&scan, period, &found)?;
     preview::print(&w, Some(elapsed));
 

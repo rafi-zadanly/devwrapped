@@ -229,11 +229,30 @@ fn default_year() -> i32 {
 }
 
 fn main() {
+    // A prompt hides the cursor while it waits; Ctrl+C there would leave the
+    // terminal without one.
+    let _ = ctrlc::set_handler(interrupted);
     if let Err(err) = run() {
+        // The prompt reports Ctrl+C as an error too, racing the handler.
+        let ctrl_c = err.chain().any(|e| {
+            e.downcast_ref::<std::io::Error>().is_some_and(|e| e.kind() == std::io::ErrorKind::Interrupted)
+                || e.downcast_ref::<dialoguer::Error>()
+                    .is_some_and(|dialoguer::Error::IO(e)| e.kind() == std::io::ErrorKind::Interrupted)
+        });
+        if ctrl_c {
+            interrupted();
+        }
         let style = anstyle::Style::new().bold().fg_color(Some(anstyle::AnsiColor::Red.into()));
         anstream::eprintln!("{style}error:{style:#} {err:#}");
         std::process::exit(1);
     }
+}
+
+fn interrupted() {
+    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        eprintln!("\x1b[?25h");
+    }
+    std::process::exit(130);
 }
 
 fn run() -> Result<()> {
@@ -295,7 +314,7 @@ fn run() -> Result<()> {
             social::badge(&w, &card)?;
         }
         Some(Command::Team { card, mask_names, show_private, yes }) => {
-            let found = find(&cli.scan, period)?;
+            let found = find(&cli.scan, period, false)?;
             team_card(&cli.scan, period, &found, &card, mask_names, show_private, !yes && interview::can_ask())?;
         }
         Some(Command::Update) => update::run()?,
@@ -334,7 +353,7 @@ fn period(args: &ScanArgs) -> Result<Period> {
 }
 
 fn scan_year(args: &ScanArgs, period: Period) -> Result<(Wrapped, std::time::Duration)> {
-    let found = find(args, period)?;
+    let found = find(args, period, false)?;
     wrap(args, period, &found)
 }
 
@@ -361,8 +380,9 @@ pub struct Found {
     emails: Vec<String>,
 }
 
-/// Local repos, plus downloads from the forges when asked.
-fn find(args: &ScanArgs, period: Period) -> Result<Found> {
+/// Local repos, plus downloads from the forges when asked. A forge that fails
+/// is skipped when there are others, or with `keep_going`.
+fn find(args: &ScanArgs, period: Period, keep_going: bool) -> Result<Found> {
     let roots = args
         .root
         .iter()
@@ -389,7 +409,7 @@ fn find(args: &ScanArgs, period: Period) -> Result<Found> {
                 repos.extend(extra.repos);
                 emails.extend(extra.emails);
             }
-            Err(e) if forges.len() > 1 => eprintln!("Skipped {}: {e:#}", f.host()),
+            Err(e) if keep_going || forges.len() > 1 => eprintln!("Skipped {}: {e:#}", f.host()),
             Err(e) => return Err(e),
         }
     }

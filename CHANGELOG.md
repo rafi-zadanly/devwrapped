@@ -6,6 +6,16 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ctrl+C at a prompt left the terminal without a cursor. gitreel now shows it
+  again and exits quietly with code 130.
+- A remembered folder that no longer exists made the folders question refuse
+  its own default; missing folders now drop out of the default.
+- The GitLab hosts question can be left empty to skip GitLab after all.
+- In the guided run, a GitHub or GitLab download that fails (no login, no
+  network) is skipped with a note, and the run goes on with the local repos.
+
 ## [0.5.10] - 2026-12-09
 
 ### Fixed

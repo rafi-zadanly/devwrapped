@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The `story.mp4` soundtrack is now a quiet lo-fi song instead of a
+  chiptune: soft seventh chords, a sine bass and a bell melody with a little
+  echo, and no drums. The melody walks through your year once and moves in
+  small steps, so it sounds like a tune rather than raw data, and the song is
+  quiet enough (about −20 LUFS) to sit under a song you add in your app.
+
 ## [0.5.12] - 2026-12-09
 
 ### Added

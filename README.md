@@ -118,9 +118,10 @@ Slides without enough data are skipped. There are also two summary images: a
 1080×1350 card for Instagram or LinkedIn and a 1200×630 card for X and link
 previews. Add `--gif` for an animated story you can drop in a chat, and
 `--video` for `story.mp4`: 1080×1920 H.264, each slide for 2.5 seconds with a
-crossfade, ready for Reels, Stories and TikTok. It plays a short chiptune
+crossfade, ready for Reels, Stories and TikTok. It plays a quiet lo-fi song
 written from your year: your commits per week are the melody, your peak hour
-picks the key, and late nights or a stormy mood turn it minor
+picks the key, and late nights or a stormy mood turn it minor. It has no
+drums and stays soft, so it still fits when you add a song in your app
 ([the rules](docs/METRICS.md#soundtrack)). Add `--no-music` for a silent
 video. The video and its music are encoded by gitreel itself, so you need no
 ffmpeg.

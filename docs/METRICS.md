@@ -322,19 +322,21 @@ Ties go to the person with more commits. The card needs at least two people.
 
 ## Soundtrack
 
-`story.mp4` plays a song written from the numbers; the same year always
-plays the same song. It uses counts only, never names or messages.
+`story.mp4` plays a quiet lo-fi song written from the numbers; the same year
+always plays the same song. It uses counts only, never names or messages.
+It has no drums and peaks around −8 dBFS (about −20 LUFS), so it also sits
+under a song you add in your app.
 
 | Part | Rule |
 | --- | --- |
-| Melody | one beat per week of the period (per day for a month); each beat plays a note of a two-octave pentatonic scale by rank, so the busiest weeks play the highest notes; a week without commits is a rest. When the video is longer than the period, the melody starts over |
+| Melody | a bell note every two beats. The melody walks through the period once, start to end, whatever the video's length; each note plays the week it lands on (the day, for a month). The pitch is a step of a two-octave pentatonic scale, ranked by the three-week average of commits so busy stretches sit high, and it moves at most two steps from the note before. A week without commits is a rest, a note that repeats the one before keeps ringing, and busier weeks are struck harder |
 | Key | your peak hour: 00:00 and 12:00 are C, 01:00 and 13:00 are C♯, and so on |
 | Major or minor | minor when the commit mood is stormy or at least 35% of your commits came after 10 p.m.; major otherwise |
-| Tempo | 84 BPM plus 4 per commit on an average active day, up to 124 BPM |
-| Bass | the chords I–V–vi–IV (minor: i–VI–III–VII), one per bar of four beats |
-| Drums | from the second bar: a kick on every other beat and a hi-hat between beats |
+| Tempo | 72 BPM plus 2 per commit on an average active day, up to 92 BPM |
+| Chords | soft pads playing Imaj7–vi7–IVmaj7–V7 (minor: i7–VImaj7–IIImaj7–VII7), eight beats each, with a sine bass on each chord's root |
 
-The song fades in and out with the video. It is mono AAC-LC at 32 kHz.
+A soft echo gives it a room. The song fades in and out with the video. It is
+mono AAC-LC at 32 kHz.
 
 ## Known limits
 

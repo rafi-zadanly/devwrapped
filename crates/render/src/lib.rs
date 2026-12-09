@@ -24,7 +24,7 @@ use gitreel_core::team::TeamYear;
 use gitreel_core::versus::Stats;
 use resvg::{tiny_skia, usvg};
 
-pub use music::{Mode, Soundtrack};
+pub use music::Soundtrack;
 pub use theme::Theme;
 pub use video::story_mp4;
 

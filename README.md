@@ -34,9 +34,9 @@ its SHA-256 checksum and puts one binary in `~/.local/bin` (Windows:
 `%LOCALAPPDATA%\Programs\gitreel`, added to your PATH). Set
 `GITREEL_INSTALL_DIR` to pick another folder.
 
-To update later, run `gitreel update`. It runs the same script into the
-folder gitreel is in, and does nothing when you already have the latest
-release.
+To update later, run `gitreel update`, or say yes when the guided run offers
+a new version. Both run the same script into the folder gitreel is in, and
+do nothing when you already have the latest release.
 
 <details>
 <summary>Other ways: with Rust, by hand, or from source</summary>
@@ -312,7 +312,10 @@ The rules are in [docs/METRICS.md](docs/METRICS.md#versus).
 Nothing leaves your machine. Cards contain private details only when you say
 so. The only network access is `--github` and `--gitlab`, which download your
 own repos from GitHub or GitLab, and `gitreel update`, which downloads the
-latest release. Neither
+latest release. The guided run (`gitreel` in a terminal) also asks GitHub for
+the latest version number before its first question and offers the update;
+the request says nothing about you or your repos, and
+`GITREEL_NO_UPDATE_CHECK=1` turns it off. None of these
 uploads anything. The guided run remembers your answers (folders, emails,
 themes, handle, blocked words) in a file in your config folder on this
 machine. The file `gitreel share` writes holds your name and

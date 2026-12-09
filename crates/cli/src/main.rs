@@ -27,7 +27,9 @@ use gitreel_core::{Date, Period, demo, discover, metrics, scan};
                   no telemetry. Only --github, --gitlab and `update` go online: the first two download your \
                   repos through the GitHub or GitLab CLI, the last the latest gitreel release. Run without a subcommand to preview in the terminal; in an \
                   interactive terminal it then asks a few questions and makes the cards, badge, versus, share \
-                  or team card you pick, remembering your answers for next time.",
+                  or team card you pick, remembering your answers for next time. Before the first question it \
+                  asks GitHub for the latest version number and offers to update; set GITREEL_NO_UPDATE_CHECK=1 \
+                  to skip that.",
     after_help = "Examples:\n  gitreel                         answer a few questions, get your cards\n  gitreel --root ~/code,~/work --year 2026\n  gitreel --month 2026-11         just one month (or --quarter 2026-Q4)\n  gitreel --github                also read repos that are only on GitHub (needs gh)\n  gitreel --gitlab=git.corp.com   also read repos on your GitLab (needs glab; repeat for more hosts)\n  gitreel export --theme poster   write PNG cards\n  gitreel export --video          plus story.mp4 for Reels and TikTok\n  gitreel export --redact         hide repo names, messages and dates\n  gitreel export --mask-names     show repos as z•••o, people as initials\n  gitreel share                   a small file a friend can compare with\n  gitreel versus                  compare with a friend's share file (found in ., Downloads or Desktop)\n  gitreel badge                   an SVG card for your GitHub README\n  gitreel team                    one card for everyone in the repo\n  gitreel demo                    try it with made-up data\n  gitreel update                  get the latest release"
 )]
 struct Cli {
@@ -271,6 +273,7 @@ fn run() -> Result<()> {
                 year: typed("year") || typed("month") || typed("quarter"),
                 emails: typed("emails"),
             };
+            update::offer(&dialoguer::theme::ColorfulTheme::default())?;
             interview::run(&cli.scan, period, given)?;
         }
         None => {

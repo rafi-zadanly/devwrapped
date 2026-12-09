@@ -6,6 +6,14 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The guided run checks for a new gitreel release before its first question
+  and offers to update. Say yes and it installs the release, then starts it
+  with the same arguments; say no, or have no network, and the run goes on as
+  usual. The check sends nothing about you or your repos, waits at most two
+  seconds, and `GITREEL_NO_UPDATE_CHECK=1` turns it off.
+
 ### Changed
 
 - The `story.mp4` soundtrack is now a quiet lo-fi song instead of a

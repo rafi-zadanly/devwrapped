@@ -232,11 +232,14 @@ fn ask_plan(ui: &ColorfulTheme, scan: ScanArgs, w: &Wrapped, saved: &Answers, ne
         .items(&labels)
         .defaults(&defaults)
         .interact()?;
-    let make: Vec<Make> = picked.iter().map(|&i| MAKE[i].2).collect();
-    next.make = picked.iter().map(|&i| MAKE[i].0.to_string()).collect();
+    let mut make: Vec<Make> = picked.iter().map(|&i| MAKE[i].2).collect();
+    let versus = if make.contains(&Make::Versus) { social::pick_share_file(w, None, true)? } else { None };
+    if versus.is_none() {
+        make.retain(|m| *m != Make::Versus);
+    }
+    next.make = MAKE.iter().filter(|(_, _, m)| make.contains(m)).map(|(id, _, _)| id.to_string()).collect();
     let wants = |m: Make| make.contains(&m);
 
-    let versus = if wants(Make::Versus) { Some(social::pick_share_file(w, None, true)?) } else { None };
     let cards = wants(Make::Story) || wants(Make::Badge) || wants(Make::Versus) || wants(Make::Team);
 
     let mut theme = vec![Theme::all()[0].id.to_string()];

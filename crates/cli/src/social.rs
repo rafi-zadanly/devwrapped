@@ -76,13 +76,14 @@ fn find_share_files(dirs: &[PathBuf], period: &Period, me: Option<&str>) -> Vec<
     found.into_iter().filter(|(_, path, _)| seen.insert(path.clone())).map(|(_, path, stats)| (path, stats)).collect()
 }
 
-/// `gitreel versus` without a file: the friend's file nearby, or one the user names.
-pub fn pick_share_file(w: &Wrapped, name: Option<&str>, ask: bool) -> Result<PathBuf> {
+/// `gitreel versus` without a file: the friend's file nearby, or one the user
+/// names. `None` when the user skips it.
+pub fn pick_share_file(w: &Wrapped, name: Option<&str>, ask: bool) -> Result<Option<PathBuf>> {
     let found = find_share_files(&share_dirs(), &w.period, my_name(w, name).as_deref());
     let when = w.period.label();
     if !ask {
         return match found.as_slice() {
-            [(path, _)] => Ok(path.clone()),
+            [(path, _)] => Ok(Some(path.clone())),
             [] => bail!("found no share file for {when} here, in Downloads or on the Desktop; pass the file"),
             _ => {
                 let paths: Vec<String> = found.iter().map(|(p, _)| tilde(p)).collect();
@@ -93,11 +94,14 @@ pub fn pick_share_file(w: &Wrapped, name: Option<&str>, ask: bool) -> Result<Pat
     let ui = ColorfulTheme::default();
     if !found.is_empty() {
         let mut items: Vec<String> = found.iter().map(|(p, s)| format!("{}  ({})", s.name, tilde(p))).collect();
-        items.push("Another file…".into());
+        items.extend(["Another file…".into(), "Skip the versus card".into()]);
         let pick =
             Select::with_theme(&ui).with_prompt("Your friend's share file").items(&items).default(0).interact()?;
         if let Some((path, _)) = found.get(pick) {
-            return Ok(path.clone());
+            return Ok(Some(path.clone()));
+        }
+        if pick > found.len() {
+            return Ok(None);
         }
     } else {
         crate::preview::status(&format!(
@@ -106,12 +110,17 @@ pub fn pick_share_file(w: &Wrapped, name: Option<&str>, ask: bool) -> Result<Pat
         ));
     }
     let typed: String = Input::with_theme(&ui)
-        .with_prompt("Path to your friend's share file")
+        .with_prompt("Path to your friend's share file (empty skips the versus card)")
+        .allow_empty(true)
         .validate_with(|text: &String| -> Result<(), String> {
-            if expand_home(text).is_file() { Ok(()) } else { Err(format!("{} is not a file.", text.trim())) }
+            if text.trim().is_empty() || expand_home(text).is_file() {
+                Ok(())
+            } else {
+                Err(format!("{} is not a file. Leave it empty to skip.", text.trim()))
+            }
         })
         .interact_text()?;
-    Ok(expand_home(&typed))
+    Ok((!typed.trim().is_empty()).then(|| expand_home(&typed)))
 }
 
 pub fn versus(me: &Wrapped, file: &Path, name: Option<&str>, args: &CardArgs) -> Result<()> {

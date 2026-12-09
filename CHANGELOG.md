@@ -11,6 +11,9 @@ Notable changes to gitreel. The format follows
 - For a month or a quarter, the slide picker, the privacy questions and the
   terminal preview said "Year in commits"; they now say "Month in commits" or
   "Quarter in commits", like the card.
+- Picking the versus card in the guided run without a friend's share file
+  left no way past the path question. Leave it empty, or pick "Skip the
+  versus card" from the list, to go on without it.
 
 ## [0.5.9] - 2026-12-09
 

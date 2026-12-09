@@ -283,7 +283,10 @@ fn run() -> Result<()> {
             let (w, _) = scan_year(&cli.scan, period)?;
             let file = match file {
                 Some(file) => file,
-                None => social::pick_share_file(&w, name.as_deref(), interview::can_ask())?,
+                None => match social::pick_share_file(&w, name.as_deref(), interview::can_ask())? {
+                    Some(file) => file,
+                    None => return Ok(()),
+                },
             };
             social::versus(&w, &file, name.as_deref(), &card)?;
         }

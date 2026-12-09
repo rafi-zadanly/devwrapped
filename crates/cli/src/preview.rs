@@ -6,6 +6,7 @@ use anstream::{eprintln, println};
 use anstyle::{AnsiColor, Color, RgbColor, Style};
 use gitreel_core::date::long_month_name;
 use gitreel_core::model::Wrapped;
+use gitreel_core::period::Span;
 use gitreel_core::text::thousands as int;
 use gitreel_core::{SlideKind, archetype, slides};
 use gitreel_render::Theme;
@@ -24,9 +25,9 @@ fn pct(x: f64) -> String {
     format!("{:.0}%", x * 100.0)
 }
 
-fn heading(n: usize, kind: SlideKind) {
+fn heading(n: usize, kind: SlideKind, span: Span) {
     println!();
-    println!("{DIM}{n:02}{DIM:#} {BOLD}{}{BOLD:#}  {DIM}[{}]{DIM:#}", kind.title().to_uppercase(), kind.id());
+    println!("{DIM}{n:02}{DIM:#} {BOLD}{}{BOLD:#}  {DIM}[{}]{DIM:#}", kind.title(span).to_uppercase(), kind.id());
 }
 
 pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
@@ -43,7 +44,7 @@ pub fn print(w: &Wrapped, elapsed: Option<Duration>) {
     }
 
     for (i, kind) in slides::available(w).into_iter().enumerate() {
-        heading(i + 1, kind);
+        heading(i + 1, kind, w.period.span);
         match kind {
             SlideKind::Commits => {
                 println!(

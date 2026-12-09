@@ -6,6 +6,12 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- For a month or a quarter, the slide picker, the privacy questions and the
+  terminal preview said "Year in commits"; they now say "Month in commits" or
+  "Quarter in commits", like the card.
+
 ## [0.5.9] - 2026-12-09
 
 ### Added

@@ -56,7 +56,7 @@ pub fn run(w: &Wrapped, args: &ExportArgs) -> Result<()> {
         if kind.is_available(&data) {
             prepared.push((*kind, data));
         } else {
-            skipped.push(kind.title());
+            skipped.push(kind.title(w.period.span));
         }
     }
     if !skipped.is_empty() {
@@ -198,7 +198,7 @@ fn choose_slides(w: &Wrapped, args: &ExportArgs, interactive: bool, ui: &Colorfu
     if !interactive {
         return Ok(available);
     }
-    let items: Vec<String> = available.iter().map(|k| k.title().to_string()).collect();
+    let items: Vec<String> = available.iter().map(|k| k.title(w.period.span).to_string()).collect();
     let picked = MultiSelect::with_theme(ui)
         .with_prompt("Slides to export (space toggles, enter confirms)")
         .items(&items)
@@ -258,14 +258,18 @@ fn ask_consent(
         } else if interactive {
             let list: Vec<String> = details.iter().map(ToString::to_string).collect();
             Confirm::with_theme(ui)
-                .with_prompt(format!("“{}” shows {}. Include on the image?", kind.title(), list.join(", ")))
+                .with_prompt(format!(
+                    "“{}” shows {}. Include on the image?",
+                    kind.title(w.period.span),
+                    list.join(", ")
+                ))
                 .default(false)
                 .interact()?
         } else {
             false
         };
         if !allow {
-            masked_slides.push(kind.title());
+            masked_slides.push(kind.title(w.period.span));
         }
         consent.insert(*kind, allow);
     }

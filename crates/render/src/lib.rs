@@ -18,7 +18,6 @@ mod video;
 
 use gitreel_core::SlideKind;
 use gitreel_core::model::Wrapped;
-use gitreel_core::period::Span;
 use gitreel_core::team::TeamYear;
 use gitreel_core::versus::Stats;
 use resvg::{tiny_skia, usvg};
@@ -87,12 +86,7 @@ pub fn slide_svg(w: &Wrapped, kind: SlideKind, index: usize, total: usize, opts:
     // Colors follow the slide, not its position, so a slide looks the same
     // whichever others are picked.
     let color_slot = SlideKind::ALL.iter().position(|k| *k == kind).unwrap_or(index);
-    let title = match (kind, w.period.span) {
-        (SlideKind::Commits, Span::Quarter) => "Quarter in commits",
-        (SlideKind::Commits, Span::Month) => "Month in commits",
-        _ => kind.title(),
-    };
-    card(w, title, color_slot, (index, total), opts, |ctx| slides::render(ctx, kind))
+    card(w, kind.title(w.period.span), color_slot, (index, total), opts, |ctx| slides::render(ctx, kind))
 }
 
 /// A 1080×1920 card comparing two years. `me` gives the background.

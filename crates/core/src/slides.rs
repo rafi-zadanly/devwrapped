@@ -3,6 +3,7 @@
 use serde::Serialize;
 
 use crate::model::Wrapped;
+use crate::period::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -52,9 +53,14 @@ impl SlideKind {
         }
     }
 
-    pub fn title(self) -> &'static str {
+    /// The title for a slide that covers a `span`: the first slide names it.
+    pub fn title(self, span: Span) -> &'static str {
         match self {
-            SlideKind::Commits => "Year in commits",
+            SlideKind::Commits => match span {
+                Span::Year => "Year in commits",
+                Span::Quarter => "Quarter in commits",
+                Span::Month => "Month in commits",
+            },
             SlideKind::Moments => "Write, delete, repeat",
             SlideKind::Shipping => "Shipped",
             SlideKind::FunFacts => "Fun facts",
@@ -171,4 +177,17 @@ pub fn fun_fact_count(w: &Wrapped) -> usize {
 /// Slides with enough data, in story order.
 pub fn available(w: &Wrapped) -> Vec<SlideKind> {
     SlideKind::ALL.into_iter().filter(|k| k.is_available(w)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_first_title_names_the_period() {
+        assert_eq!(SlideKind::Commits.title(Span::Year), "Year in commits");
+        assert_eq!(SlideKind::Commits.title(Span::Quarter), "Quarter in commits");
+        assert_eq!(SlideKind::Commits.title(Span::Month), "Month in commits");
+        assert_eq!(SlideKind::Heatmap.title(Span::Month), "Heatmap");
+    }
 }

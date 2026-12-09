@@ -6,6 +6,8 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-09
+
 ### Fixed
 
 - Ctrl+C at a prompt left the terminal without a cursor. gitreel now shows it
@@ -265,7 +267,8 @@ The first release.
   Releases, one-line installers that check SHA-256 checksums, and
   `cargo install --git`.
 
-[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.10...HEAD
+[Unreleased]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.11...HEAD
+[0.5.11]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.10...v0.5.11
 [0.5.10]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/rafi-zadanly/gitreel/compare/v0.5.7...v0.5.8

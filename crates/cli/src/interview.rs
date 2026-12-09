@@ -184,6 +184,12 @@ pub fn run(scan: &ScanArgs, period: Period, given: Given) -> Result<()> {
         preview::status(&format!("Could not remember these answers: {e:#}"));
     }
     if plan.make.is_empty() {
+        plan.make = vec![Make::Story];
+        println!();
+        preview::status("Nothing made; your year is above. Make the story cards any time with:");
+        for command in commands(&plan) {
+            println!("  {command}");
+        }
         return Ok(());
     }
 
@@ -230,10 +236,11 @@ fn ask_plan(ui: &ColorfulTheme, scan: ScanArgs, w: &Wrapped, saved: &Answers, ne
         )
         .collect();
     let picked = MultiSelect::with_theme(ui)
-        .with_prompt("What should I make? (space toggles, enter confirms, none to stop here)")
+        .with_prompt("What should I make? (space toggles, enter makes them, esc to just look)")
         .items(&labels)
         .defaults(&defaults)
-        .interact()?;
+        .interact_opt()?
+        .unwrap_or_default();
     let mut make: Vec<Make> = picked.iter().map(|&i| MAKE[i].2).collect();
     let versus = if make.contains(&Make::Versus) { social::pick_share_file(w, None, true)? } else { None };
     if versus.is_none() {

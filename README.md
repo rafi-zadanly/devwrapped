@@ -81,6 +81,9 @@ gitreel export --root ~/code   # or skip the questions: write 1080×1920 PNG car
 gitreel export --video         # plus story.mp4 for Reels, Stories and TikTok
 ```
 
+Only want a look? Press Esc when `gitreel` asks what to make: it stops there
+and prints the command that makes the cards later.
+
 ## Why
 
 Your contribution graph is a grid of green squares. Your git history is a

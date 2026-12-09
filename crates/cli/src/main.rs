@@ -254,10 +254,17 @@ fn main() {
     }
 }
 
+/// Runs from the Ctrl+C handler and from `main`, which can both see the same Ctrl+C.
 fn interrupted() {
-    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
-        eprintln!("\x1b[?25h");
-    }
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let term = dialoguer::console::Term::stderr();
+        if term.is_term() {
+            let _ = term.show_cursor();
+            eprintln!();
+            preview::status("Stopped.");
+        }
+    });
     std::process::exit(130);
 }
 

@@ -6,6 +6,15 @@ Notable changes to gitreel. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Just looking is now a clear way out of the guided run: press Esc (or `q`)
+  when it asks what to make, or pick nothing. It says nothing was made and
+  prints the command that makes your story cards later, with your answers.
+  Before, picking nothing ended the run without a word.
+- Ctrl+C now ends with a short "Stopped." instead of a blank line, and shows
+  the cursor again the same way on macOS, Linux and Windows.
+
 ## [0.5.13] - 2026-12-09
 
 ### Added
